@@ -62,7 +62,11 @@
   document.querySelectorAll('details').forEach((d) => d.addEventListener('toggle', () => { if (d.open) ev('faq_open', { q: d.querySelector('summary').textContent.slice(0, 60) }); }));
 
   // ------------------------------------------------------------ prices, email
-  document.querySelectorAll('[data-price]').forEach((el) => { el.textContent = S.price || ''; });
+  const sale = S.sale && S.sale.code && Date.now() < Date.parse(S.sale.until) ? S.sale : null;
+  document.querySelectorAll('[data-price]').forEach((el) => {
+    el.textContent = sale ? sale.price + ' ' : (S.price || '');
+    if (sale && S.price) { const s = document.createElement('s'); s.textContent = S.price; s.style.opacity = '.6'; s.style.fontWeight = '400'; el.appendChild(s); }
+  });
   if (S.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.email)) {
     const row = document.querySelector('[data-email-row]'); const a = document.querySelector('[data-email]');
     a.textContent = S.email; a.href = 'mailto:' + S.email; row.hidden = false;
@@ -114,6 +118,7 @@
   let wantSub = false;
   function checkoutUrl(leadId) {
     const u = new URL(wantSub ? subUrl : url); u.searchParams.set('wanted', 'true');
+    if (sale && !wantSub && Date.now() < Date.parse(sale.until)) u.searchParams.set('code', sale.code);
     if (ref) u.searchParams.set('ref', ref);
     if (leadId) u.searchParams.set('lid', leadId);
     return u.toString();
