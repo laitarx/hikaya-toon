@@ -69,7 +69,7 @@
       el.textContent = sale ? sale.price + ' ' : (S.price || '');
       if (!sale || !S.price) return;
       const s = document.createElement('s'); s.textContent = S.price; s.style.opacity = '.6'; s.style.fontWeight = '400'; el.appendChild(s);
-      if (sale.label && !el.closest('.btn-sm')) { const t = document.createElement('small'); t.textContent = ' · ' + sale.label; t.style.fontWeight = '400'; el.appendChild(t); }
+      if (sale.label && !el.closest('.btn-sm')) { const t = document.createElement('small'); t.textContent = sale.label; Object.assign(t.style, { display: 'block', fontWeight: '400', fontSize: '.72em', whiteSpace: 'nowrap', textAlign: 'center' }); el.style.whiteSpace = 'nowrap'; el.appendChild(t); }
     });
   }
   renderPrices();
