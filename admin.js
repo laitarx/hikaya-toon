@@ -262,13 +262,14 @@
   $('refType').innerHTML = TYPES.map((t) => `<option value="${t.key}">${esc(t.icon + ' ' + t.name)}</option>`).join('');
   const siteBase = (/^https:\/\//.test(S.siteUrl || '') ? S.siteUrl : 'https://laitarx.github.io/hikaya-toon/').replace(/\/?$/, '/');
   function renderRefs() {
-    $('refs').innerHTML = '<tr><th>المسوّق</th><th>الرابط</th><th>النوع</th><th>حسابه</th><th>زوار</th><th>ضغطوا شراء</th><th>عملاء</th><th>مبيعات</th><th>مشتركين</th><th>الدخل</th><th>عمولته</th><th>تحويل</th><th></th></tr>' +
+    $('refs').innerHTML = '<tr><th>المسوّق</th><th>الرابط</th><th>النوع</th><th>حسابه</th><th>زوار</th><th>ضغطوا شراء</th><th>عملاء</th><th>مبيعات</th><th>مشتركين</th><th>الدخل</th><th>عمولته</th><th title="خصم $15 بدل $49 لزوار هذا الرابط">الخصم</th><th>تحويل</th><th></th></tr>' +
       DATA.refs.map((r) => {
         const rev = (r.revenue_cents || 0) / 100; const link = siteBase + '?ref=' + r.code;
         return `<tr class="${r.active ? '' : 'muted'}" data-code="${esc(r.code)}"><td>${esc(r.name)}</td><td dir="ltr"><button class="link copy" data-link="${esc(link)}">${esc(link.replace(/^https?:\/\//, ''))} 📋</button></td>
         <td><select class="rtype"><option value="">تحدي (افتراضي)</option>${TYPES.map((t) => `<option value="${t.key}" ${t.key === r.default_type ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td>
         <td><select class="raff"><option value="">—</option>${DATA.affs.filter((a) => a.status === 'approved').map((a) => `<option value="${esc(a.user_id)}" ${a.user_id === r.affiliate_id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></td>
         <td>${fmt(r.visitors)}</td><td>${fmt(r.buy_clicks)}</td><td>${fmt(r.leads)}</td><td>${fmt(r.sales)}</td><td title="فعّالين · بالتجربة">${fmt(r.subs_active)}${r.subs_trial ? ' <span class="small">+' + fmt(r.subs_trial) + ' تجربة</span>' : ''}</td><td>$${rev.toFixed(0)}</td><td>$${((rev * r.commission_pct) / 100).toFixed(0)} (${esc(+r.commission_pct)}%)${r.monthly_cents ? ' <span class="small">· شهرياً $' + ((r.monthly_cents * r.commission_pct) / 10000).toFixed(2) + '</span>' : ''} <button class="link pct" title="تعديل النسبة">✏️</button></td>
+        <td><button class="link disc" title="${r.discount === false ? 'زوار الرابط يشوفون السعر الكامل. اضغط عشان تشغّل الخصم' : 'زوار الرابط يشترون بالخصم. اضغط عشان تشيله'}">${r.discount === false ? '❌ بدون خصم' : '✅ شغّال'}</button></td>
         <td>${r.visitors ? ((r.sales / r.visitors) * 100).toFixed(1) + '%' : '—'}</td><td><button class="link toggle">${r.active ? 'إيقاف' : 'تفعيل'}</button> · <button class="link del">حذف</button></td></tr>`;
       }).join('');
   }
@@ -281,6 +282,8 @@
     try {
       if (b.classList.contains('toggle')) {
         await api(where, { method: 'PATCH', body: JSON.stringify({ active: !r.active }) }); load();
+      } else if (b.classList.contains('disc')) {
+        await api(where, { method: 'PATCH', body: JSON.stringify({ discount: r.discount === false }) }); load();
       } else if (b.classList.contains('pct')) {
         const v = prompt('نسبة عمولة ' + r.name + ' (' + code + ') الجديدة %', String(+r.commission_pct));
         if (v === null) return;

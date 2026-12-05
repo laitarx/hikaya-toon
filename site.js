@@ -62,11 +62,17 @@
   document.querySelectorAll('details').forEach((d) => d.addEventListener('toggle', () => { if (d.open) ev('faq_open', { q: d.querySelector('summary').textContent.slice(0, 60) }); }));
 
   // ------------------------------------------------------------ prices, email
-  const sale = S.sale && S.sale.code && Date.now() < Date.parse(S.sale.until) ? S.sale : null;
-  document.querySelectorAll('[data-price]').forEach((el) => {
-    el.textContent = sale ? sale.price + ' ' : (S.price || '');
-    if (sale && S.price) { const s = document.createElement('s'); s.textContent = S.price; s.style.opacity = '.6'; s.style.fontWeight = '400'; el.appendChild(s); }
-  });
+  // the sale runs with no end date; an invite link can switch it off (ref_links.discount, read through ref_info below)
+  let sale = S.sale && S.sale.code ? S.sale : null;
+  function renderPrices() {
+    document.querySelectorAll('[data-price]').forEach((el) => {
+      el.textContent = sale ? sale.price + ' ' : (S.price || '');
+      if (!sale || !S.price) return;
+      const s = document.createElement('s'); s.textContent = S.price; s.style.opacity = '.6'; s.style.fontWeight = '400'; el.appendChild(s);
+      if (sale.label && !el.closest('.btn-sm')) { const t = document.createElement('small'); t.textContent = ' · ' + sale.label; t.style.fontWeight = '400'; el.appendChild(t); }
+    });
+  }
+  renderPrices();
   if (S.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.email)) {
     const row = document.querySelector('[data-email-row]'); const a = document.querySelector('[data-email]');
     a.textContent = S.email; a.href = 'mailto:' + S.email; row.hidden = false;
@@ -104,8 +110,13 @@
     if (!a.closest('#typesBar')) { document.getElementById('top').scrollIntoView({ behavior: 'smooth' }); if (a.closest('.tcards')) playHero(); }
   });
   const typeParam = (params.get('type') || '').toLowerCase();
-  if (TYPES.some((x) => x.key === typeParam)) applyType(typeParam, 'link');
-  else if (ref) rpc('ref_info', { p_code: ref }).then((r) => { const t = Array.isArray(r) ? r[0] && r[0].default_type : r && r.default_type; if (t && TYPES.some((x) => x.key === t)) applyType(t, 'ref'); }).catch(() => {});
+  const typeFromLink = TYPES.some((x) => x.key === typeParam);
+  if (typeFromLink) applyType(typeParam, 'link');
+  if (ref) rpc('ref_info', { p_code: ref }).then((r) => {
+    const row = Array.isArray(r) ? r[0] : r; if (!row) return;
+    if (row.discount === false && sale) { sale = null; renderPrices(); }
+    const t = row.default_type; if (!typeFromLink && t && TYPES.some((x) => x.key === t)) applyType(t, 'ref');
+  }).catch(() => {});
 
   // ------------------------------------------------------------ buy -> lead form -> Gumroad
   const leadModal = document.getElementById('leadModal');
@@ -118,7 +129,7 @@
   let wantSub = false;
   function checkoutUrl(leadId) {
     const u = new URL(wantSub ? subUrl : url); u.searchParams.set('wanted', 'true');
-    if (sale && !wantSub && Date.now() < Date.parse(sale.until)) u.searchParams.set('code', sale.code);
+    if (sale && !wantSub) u.searchParams.set('code', sale.code);
     if (ref) u.searchParams.set('ref', ref);
     if (leadId) u.searchParams.set('lid', leadId);
     return u.toString();
