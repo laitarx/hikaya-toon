@@ -89,8 +89,47 @@
       <div class="table-wrap"><table id="leads"></table></div>
     </section>
 
+    <section class="card" id="cloudCard">
+      <h2>حكاية تون السحابية: نظرة عامة</h2>
+      <div id="cloudKpis" class="kpis"></div>
+      <div id="cloudMore" class="small"></div>
+      <p class="small">«خلص» يعني إن متصفح العميل أبلغ إن الفيديو انصنع، وهذا مو تحقق مستقل من الخادم. حالة الخدمات وحدودها:
+        <a href="https://dash.cloudflare.com/?to=/:account/pages/view/hikaya-toon" target="_blank" rel="noopener">Cloudflare Pages</a> ·
+        <a href="https://supabase.com/dashboard/project/xdermizqdbgxogbcbfpz/usage" target="_blank" rel="noopener">Supabase Usage</a> ·
+        <a href="https://supabase.com/dashboard/project/xdermizqdbgxogbcbfpz/auth/rate-limits" target="_blank" rel="noopener">حدود البريد</a> ·
+        <a href="https://app.gumroad.com/dashboard" target="_blank" rel="noopener">Gumroad</a>. صافي المبيعات بعد رسوم Gumroad ما يوصلنا في إشعار البيع: شوفه في Gumroad.</p>
+    </section>
+    <section class="card" id="earnCard">
+      <h2>أرباحي</h2>
+      <div class="kpis" id="earnKpis"></div>
+      <div class="table-wrap"><table id="earn"></table></div>
+      <h3>سجّل دفعة لمسوّق</h3>
+      <form id="payForm" class="row wrap-row">
+        <select name="ref" id="payRef" required></select>
+        <input name="amount" type="number" min="0.01" step="0.01" placeholder="المبلغ $" required>
+        <input name="paid_at" type="date" required>
+        <input name="method" placeholder="الطريقة (تحويل، PayPal…)" maxlength="60">
+        <input name="note" placeholder="ملاحظة" maxlength="300">
+        <button class="btn" type="submit">سجّل</button>
+      </form>
+      <p class="err" id="payMsg"></p>
+      <div class="table-wrap"><table id="payouts"></table></div>
+    </section>
+
+    <section class="card">
+      <h2>مستخدمين حكاية تون (السحابة)</h2>
+      <div class="row wrap-row">
+        <input id="userSearch" placeholder="بحث بالإيميل أو الكود" dir="auto">
+        <select id="userFilter"><option value="all">الكل</option><option value="paid">مدفوع</option><option value="free">مجاني</option><option value="ref">بكود مسوّق</option></select>
+        <button class="btn ghost" id="exportUsers" type="button">تصدير CSV</button>
+      </div>
+      <p class="small" id="usersNote"></p>
+      <div class="table-wrap"><table id="users"></table></div>
+    </section>
+
     <section class="card">
       <h2>روابط الدعوة (المشاهير والمسوقين)</h2>
+      <p class="small">نوع المسوّق: <select id="kindFilter"><option value="all">الكل</option><option value="commission">بعمولة</option><option value="no_commission">بدون عمولة</option></select> · كل من يسجّل بكود مسوّق ياخذ الخصم و3 فيديوهات مجاناً.</p>
       <form id="refForm" class="row wrap-row">
         <input name="name" placeholder="اسم المسوّق" required>
         <input name="code" placeholder="الكود (حروف إنجليزية)" dir="ltr" required pattern="[a-z0-9_-]{2,32}">

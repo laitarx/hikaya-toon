@@ -27,6 +27,10 @@
     if (Date.now() > sess.exp) keep(await auth('token?grant_type=refresh_token', { refresh_token: sess.rt }));
     return sess.at;
   }
+  // CSV cell: quote, and neutralise leading = + - @ tab CR so a spreadsheet never runs it as a formula
+  const csvCell = (v) => { let x = String(v ?? ''); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
+  const toCsv = (head, rows) => [head.join(',')].concat(rows.map((r) => head.map((h) => csvCell(r[h])).join(','))).join('\n');
+  const audit = (action, detail) => api('admin_audit', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ action, detail }) }).catch(() => {});
   async function api(path, opt = {}) {
     const t = await token();
     const r = await fetch(API + '/rest/v1/' + path, { ...opt, headers: { apikey: KEY, Authorization: 'Bearer ' + t, 'Content-Type': 'application/json', Prefer: 'return=representation', ...(opt.headers || {}) } });
@@ -210,6 +214,7 @@
     bars($('scrollDist'), sb.map(([l, a, b]) => [l, sessions.filter((s) => s.max_scroll >= a && s.max_scroll < b).length]), sessions.length);
 
     renderLeads(); renderRefs(); renderAffs();
+    loadCloud().catch((e) => { console.error(e); $('usersNote').textContent = 'ما قدرنا نحمّل بيانات السحابة: ' + e.message; });
 
     // sources
     const src = {};
@@ -254,7 +259,7 @@
   });
   $('exportLeads').addEventListener('click', () => {
     const head = ['email', 'phone', 'stage', 'total_sec', 'video_sec', 'sessions', 'ref', 'status', 'bought', 'created_at'];
-    const csv = [head.join(',')].concat(DATA.leads.map((l) => head.map((h) => '"' + String(l[h] ?? '').replace(/"/g, '""') + '"').join(','))).join('\n');
+    const csv = toCsv(head, DATA.leads); audit('export_leads', { rows: DATA.leads.length });
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'leads.csv'; a.click();
   });
 
@@ -340,6 +345,81 @@
       await api('ref_links', { method: 'POST', body: JSON.stringify({ code, name: f.name.value.trim(), contact: f.contact.value.trim() || null, commission_pct: +f.pct.value || 0, default_type: f.type.value || null }) });
       f.reset(); f.pct.value = 20; load();
     } catch (err) { $('refMsg').textContent = /duplicate/i.test(err.message) ? 'الكود مستخدم' : err.message; }
+  });
+
+  // ------------------------------------------------------------ cloud: earnings, payouts, users (rpc admin_* refuse non-admins)
+  const money = (c) => '$' + (Number(c || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const KIND = { commission: 'بعمولة', no_commission: 'بدون عمولة' };
+  let CLOUD = { earn: [], users: [], pays: [] };
+  async function loadCloud() {
+    try { renderOverview(await api('rpc/admin_overview', { method: 'POST', body: '{}' })); } catch (e) { $('cloudKpis').textContent = e.message; }
+    const [earn, users, pays] = await Promise.all([
+      api('rpc/admin_earnings', { method: 'POST', body: '{}' }), api('rpc/admin_users', { method: 'POST', body: '{}' }),
+      api('payouts?select=id,ref,amount_cents,currency,paid_at,method,note&order=paid_at.desc&limit=500'),
+    ]);
+    CLOUD = { earn: earn || [], users: users || [], pays: pays || [] };
+    renderEarn(); renderUsers();
+  }
+  function renderOverview(o) {
+    const pct = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '—');
+    const k = [['المستخدمين', o.users], ['مؤكدين', o.confirmed], ['مجاني', o.free], ['مدفوع', o.paid], ['عن طريق مسوّق', o.referred], ['خلص رصيدهم', o.free_used_up],
+      ['التحويل للشراء', pct(o.paid, o.users)], ['الطلبات', o.jobs], ['بدأ صنعها', o.jobs_started], ['خلصت (حسب المتصفح)', o.jobs_done_reported], ['فشلت', o.jobs_failed],
+      ['عن طريق MCP', o.via_mcp], ['مسلسلات', o.series], ['مبيعات', o.sales], ['مسترجعة', o.refunds], ['الإجمالي', '$' + (o.gross_cents / 100).toFixed(2)],
+      ['حجم القاعدة', (o.db_bytes / 1048576).toFixed(1) + ' MB']];
+    $('cloudKpis').innerHTML = k.map(([a, b]) => `<div class="kpi"><b>${esc(String(b))}</b><span>${esc(a)}</span></div>`).join('');
+    const types = Object.entries(o.by_type || {}).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${esc(t)}: ${n}`).join(' · ') || '—';
+    const errs = (o.top_errors || []).map((e) => `<li>${esc(e.error)} (${e.n})</li>`).join('');
+    $('cloudMore').innerHTML = `<p>الأنواع: ${types}</p>${errs ? `<p>أكثر الأخطاء:</p><ul>${errs}</ul>` : ''}`;
+  }
+  function renderEarn() {
+    const f = $('kindFilter').value; const rows = CLOUD.earn.filter((r) => f === 'all' || !r.ref || r.kind === f);
+    const sum = (k) => CLOUD.earn.reduce((a, r) => a + Number(r[k] || 0), 0);
+    const gross = sum('gross_cents'), com = sum('commission_cents'), paid = sum('paid_cents');
+    $('earnKpis').innerHTML = [['الدخل', money(gross)], ['عمولات مستحقة', money(com)], ['دفعت للمسوّقين', money(paid)], ['باقي لهم', money(com - paid)], ['صافي لك', money(gross - paid - Math.max(0, com - paid))]]
+      .map(([k, v]) => `<div class="kpi"><span>${k}</span><b>${v}</b></div>`).join('');
+    $('earn').innerHTML = '<tr><th>المسوّق</th><th>النوع</th><th>النسبة</th><th>مبيعات</th><th>الدخل</th><th>عمولته</th><th>دفعت له</th><th>الباقي</th><th>حسابات سحابية</th><th>مدفوعة</th></tr>' +
+      rows.map((r) => `<tr data-code="${esc(r.ref)}"><td>${esc(r.ref ? r.name + ' (' + r.ref + ')' : 'بدون مسوّق')}</td>
+        <td>${r.ref ? `<select class="kind">${Object.entries(KIND).map(([v, t]) => `<option value="${v}" ${v === r.kind ? 'selected' : ''}>${t}</option>`).join('')}</select>` : '—'}</td>
+        <td>${r.ref && r.kind === 'commission' ? esc(+r.pct) + '%' : '—'}</td><td>${fmt(r.sales)}</td><td>${money(r.gross_cents)}</td><td>${money(r.commission_cents)}</td><td>${money(r.paid_cents)}</td>
+        <td><b>${money(r.balance_cents)}</b></td><td>${fmt(r.accounts)}</td><td>${fmt(r.paid_accounts)}</td></tr>`).join('');
+    $('payRef').innerHTML = CLOUD.earn.filter((r) => r.ref).map((r) => `<option value="${esc(r.ref)}">${esc(r.name + ' (' + r.ref + ')')} · باقي ${money(r.balance_cents)}</option>`).join('');
+    const pf = $('payForm'); if (!pf.paid_at.value) pf.paid_at.value = new Date().toISOString().slice(0, 10);
+    $('payouts').innerHTML = CLOUD.pays.length ? '<tr><th>المسوّق</th><th>المبلغ</th><th>التاريخ</th><th>الطريقة</th><th>ملاحظة</th><th></th></tr>' + CLOUD.pays.map((p) => `<tr data-id="${esc(p.id)}"><td>${esc(p.ref)}</td><td>${money(p.amount_cents)}</td><td>${esc(p.paid_at.slice(0, 10))}</td><td>${esc(p.method || '')}</td><td>${esc(p.note || '')}</td><td><button class="link delpay">حذف</button></td></tr>`).join('') : '';
+  }
+  $('kindFilter').addEventListener('change', renderEarn);
+  $('earn').addEventListener('change', async (e) => {
+    if (!e.target.classList.contains('kind')) return; const code = e.target.closest('tr').dataset.code;
+    try { await api('ref_links?code=eq.' + encodeURIComponent(code), { method: 'PATCH', body: JSON.stringify({ kind: e.target.value }) }); audit('ref_kind', { code, kind: e.target.value }); await loadCloud(); } catch (err) { alert(err.message); }
+  });
+  $('payForm').addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.target; $('payMsg').textContent = '';
+    const cents = Math.round(Number(f.amount.value) * 100); if (!(cents > 0)) { $('payMsg').textContent = 'اكتب المبلغ'; return; }
+    try {
+      await api('payouts', { method: 'POST', body: JSON.stringify({ ref: f.ref.value, amount_cents: cents, paid_at: f.paid_at.value, method: f.method.value.trim() || null, note: f.note.value.trim() || null }) }); audit('payout_add', { ref: f.ref.value, cents });
+      f.amount.value = ''; f.note.value = ''; await loadCloud();
+    } catch (err) { $('payMsg').textContent = err.message; }
+  });
+  $('payouts').addEventListener('click', async (e) => {
+    const b = e.target.closest('.delpay'); if (!b || !confirm('تحذف هذي الدفعة من السجل؟')) return;
+    try { await api('payouts?id=eq.' + encodeURIComponent(b.closest('tr').dataset.id), { method: 'DELETE' }); audit('payout_delete', { id: b.closest('tr').dataset.id }); await loadCloud(); } catch (err) { alert(err.message); }
+  });
+  function userRows() {
+    const q = $('userSearch').value.trim().toLowerCase(); const f = $('userFilter').value;
+    return CLOUD.users.filter((u) => (f === 'all' || (f === 'paid' ? u.plan === 'paid' : f === 'free' ? u.plan !== 'paid' : !!u.ref)) && (!q || String(u.email).toLowerCase().includes(q) || String(u.ref || '').includes(q)));
+  }
+  function renderUsers() {
+    const rows = userRows(); const paid = CLOUD.users.filter((u) => u.plan === 'paid').length;
+    $('usersNote').textContent = `${fmt(CLOUD.users.length)} حساب · ${fmt(paid)} مدفوع · ${fmt(CLOUD.users.filter((u) => u.ref).length)} بكود مسوّق · ${fmt(CLOUD.users.reduce((a, u) => a + (u.videos_made || 0), 0))} فيديو`;
+    $('users').innerHTML = '<tr><th>الإيميل</th><th>مؤكد</th><th>الخطة</th><th>رصيد</th><th>فيديوهات</th><th>المسوّق</th><th>التسجيل</th><th>آخر دخول</th></tr>' +
+      rows.slice(0, 1000).map((u) => `<tr><td dir="ltr">${esc(u.email)}</td><td>${u.confirmed ? '✅' : '—'}</td><td>${u.plan === 'paid' ? '💎 مدفوع' : 'مجاني'}</td><td>${u.plan === 'paid' ? '∞' : fmt(u.free_credits)}</td>
+        <td>${fmt(u.videos_made)} <span class="small">(${fmt(u.jobs)} طلب)</span></td><td>${esc(u.ref ? u.ref + (u.ref_kind ? ' · ' + (KIND[u.ref_kind] || '') : '') : '—')}</td>
+        <td>${esc(new Date(u.created_at).toLocaleDateString('ar'))}</td><td>${u.last_seen_at ? esc(new Date(u.last_seen_at).toLocaleDateString('ar')) : '—'}</td></tr>`).join('');
+  }
+  $('userSearch').addEventListener('input', renderUsers); $('userFilter').addEventListener('change', renderUsers);
+  $('exportUsers').addEventListener('click', () => {
+    const head = ['email', 'confirmed', 'plan', 'free_credits', 'videos_made', 'jobs', 'ref', 'ref_kind', 'created_at', 'last_seen_at'];
+    const ur = userRows(); const csv = toCsv(head, ur); audit('export_users', { rows: ur.length });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = 'hikaya-users-' + new Date().toISOString().slice(0, 10) + '.csv'; a.click();
   });
 
   // ------------------------------------------------------------ start
