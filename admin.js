@@ -266,10 +266,11 @@
   const TYPES = window.HK_TYPES || [];
   $('refType').innerHTML = TYPES.map((t) => `<option value="${t.key}">${esc(t.icon + ' ' + t.name)}</option>`).join('');
   const siteBase = (/^https:\/\//.test(S.siteUrl || '') ? S.siteUrl : 'https://laitarx.github.io/hikaya-toon/').replace(/\/?$/, '/');
+  const inviteBase = (/^https:\/\//.test(S.appUrl || '') ? S.appUrl : siteBase).replace(/\/?$/, '/');
   function renderRefs() {
     $('refs').innerHTML = '<tr><th>المسوّق</th><th>الرابط</th><th>النوع</th><th>حسابه</th><th>زوار</th><th>ضغطوا شراء</th><th>عملاء</th><th>مبيعات</th><th>مشتركين</th><th>الدخل</th><th>عمولته</th><th title="خصم $15 بدل $49 لزوار هذا الرابط">الخصم</th><th>تحويل</th><th></th></tr>' +
       DATA.refs.map((r) => {
-        const rev = (r.revenue_cents || 0) / 100; const link = siteBase + '?ref=' + r.code;
+        const rev = (r.revenue_cents || 0) / 100; const link = inviteBase + '?ref=' + r.code;
         return `<tr class="${r.active ? '' : 'muted'}" data-code="${esc(r.code)}"><td>${esc(r.name)}</td><td dir="ltr"><button class="link copy" data-link="${esc(link)}">${esc(link.replace(/^https?:\/\//, ''))} 📋</button></td>
         <td><select class="rtype"><option value="">تحدي (افتراضي)</option>${TYPES.map((t) => `<option value="${t.key}" ${t.key === r.default_type ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td>
         <td><select class="raff"><option value="">—</option>${DATA.affs.filter((a) => a.status === 'approved').map((a) => `<option value="${esc(a.user_id)}" ${a.user_id === r.affiliate_id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></td>
