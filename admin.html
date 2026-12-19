@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>لوحة التحكم</title>
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="admin.css?v=5">
+<link rel="stylesheet" href="dash.css?v=1">
 </head>
 <body>
 
@@ -55,121 +55,190 @@
   <div class="card login"><h1>الربط ناقص</h1><p>اكتب رابط Supabase والمفتاح في <code>config.js</code> عشان تشتغل اللوحة.</p></div>
 </section>
 
-<div id="app" hidden>
-  <header class="top">
-    <h1>حكاية تون · لوحة التحكم</h1>
-    <div class="tools">
-      <select id="range" aria-label="الفترة">
-        <option value="1">آخر 24 ساعة</option><option value="7" selected>آخر 7 أيام</option>
-        <option value="30">آخر 30 يوم</option><option value="3650">الكل</option>
-      </select>
-      <button class="btn ghost" id="reload" type="button">تحديث</button>
-      <button class="btn ghost" id="devBtn" type="button">📌 تذكّر هذا الجهاز</button>
-      <button class="btn ghost" id="pwBtn" type="button">🔑 كلمة المرور</button>
-      <button class="btn ghost" id="mfaBtn" type="button">🛡️ التحقق بخطوتين</button>
-      <button class="btn ghost" id="logout" type="button">خروج</button>
+<div id="app" class="shell" hidden>
+  <aside class="side" id="side">
+    <div class="brand"><img src="assets/icon.svg" alt=""><div><b>حكاية تون</b><span>لوحة المدير</span></div></div>
+    <nav class="nav" id="nav">
+      <p class="nav-h">الشغل</p>
+      <button data-page="home" class="on" type="button"><i>🏠</i>الرئيسية</button>
+      <button data-page="users" type="button"><i>👥</i>المستخدمين</button>
+      <button data-page="codes" type="button"><i>🎟️</i>المسوّقين والأكواد</button>
+      <button data-page="money" type="button"><i>💰</i>الأرباح والدفعات</button>
+      <button data-page="sales" type="button"><i>🧾</i>المبيعات والعملاء</button>
+      <button data-page="visits" type="button"><i>📈</i>الزوار والصفحة</button>
+      <p class="nav-h">الأداة</p>
+      <button data-page="types" type="button"><i>🎬</i>أنواع الفيديو</button>
+      <button data-page="plugins" type="button"><i>🧩</i>الإضافات والربط</button>
+      <button data-page="services" type="button"><i>🛠️</i>الخدمات والروابط</button>
+      <p class="nav-h">حسابك</p>
+      <button data-page="security" type="button"><i>🛡️</i>الأمان</button>
+    </nav>
+    <div class="side-foot">
+      <a class="btn ghost sm" href="https://hikaya.yusefai.com/" target="_blank" rel="noopener">افتح التطبيق ↗</a>
+      <button class="btn ghost sm" id="logout" type="button">خروج</button>
     </div>
-  </header>
+  </aside>
 
-  <main class="wrap">
-    <section class="card" id="pwPanel" hidden></section>
-    <div class="kpis" id="kpis"></div>
-
-    <section class="card">
-      <h2>القمع: كم واحد وصل لكل خطوة</h2>
-      <div id="funnel" class="funnel"></div>
-    </section>
-
-    <div class="grid2">
-      <section class="card">
-        <h2>كم وقت يقضون بالصفحة</h2>
-        <div id="timeDist" class="bars"></div>
-        <p class="small" id="timeNote"></p>
-      </section>
-      <section class="card">
-        <h2>وين يوقفون (أعمق نزول بالصفحة)</h2>
-        <div id="scrollDist" class="bars"></div>
-      </section>
-    </div>
-
-    <section class="card">
-      <h2>العملاء المحتملين: مين تتواصل معه</h2>
-      <p class="small">"اتصل الحين" = وصل للدفع وما اشترى وقضى وقت. "تابع" = مهتم بس أقل. رتّبهم واضغط واتساب.</p>
-      <div class="row">
-        <select id="leadFilter"><option value="all">الكل</option><option value="hot">اتصل الحين</option><option value="warm">تابع</option><option value="bought">اشتروا</option></select>
-        <button class="btn ghost" id="exportLeads" type="button">تصدير CSV</button>
+  <div class="main">
+    <header class="top">
+      <button class="menu" id="menuBtn" type="button" aria-label="القائمة">☰</button>
+      <div class="ttl"><h1 id="pageTitle">الرئيسية</h1><p class="small" id="pageSub">نظرة سريعة على كل شي</p></div>
+      <div class="tools">
+        <select id="range" aria-label="الفترة">
+          <option value="1">آخر 24 ساعة</option><option value="7" selected>آخر 7 أيام</option>
+          <option value="30">آخر 30 يوم</option><option value="3650">الكل</option>
+        </select>
+        <button class="btn" id="reload" type="button">↻ تحديث</button>
       </div>
-      <div class="table-wrap"><table id="leads"></table></div>
-    </section>
+    </header>
 
-    <section class="card" id="cloudCard">
-      <h2>حكاية تون السحابية: نظرة عامة</h2>
-      <div id="cloudKpis" class="kpis"></div>
-      <div id="cloudMore" class="small"></div>
-      <p class="small">«خلص» يعني إن متصفح العميل أبلغ إن الفيديو انصنع، وهذا مو تحقق مستقل من الخادم. حالة الخدمات وحدودها:
-        <a href="https://dash.cloudflare.com/?to=/:account/pages/view/hikaya-toon" target="_blank" rel="noopener">Cloudflare Pages</a> ·
-        <a href="https://supabase.com/dashboard/project/xdermizqdbgxogbcbfpz/usage" target="_blank" rel="noopener">Supabase Usage</a> ·
-        <a href="https://supabase.com/dashboard/project/xdermizqdbgxogbcbfpz/auth/rate-limits" target="_blank" rel="noopener">حدود البريد</a> ·
-        <a href="https://app.gumroad.com/dashboard" target="_blank" rel="noopener">Gumroad</a>. صافي المبيعات بعد رسوم Gumroad ما يوصلنا في إشعار البيع: شوفه في Gumroad.</p>
-    </section>
-    <section class="card" id="earnCard">
-      <h2>أرباحي</h2>
-      <div class="kpis" id="earnKpis"></div>
-      <div class="table-wrap"><table id="earn"></table></div>
-      <h3>سجّل دفعة لمسوّق</h3>
-      <form id="payForm" class="row wrap-row">
-        <select name="ref" id="payRef" required></select>
-        <input name="amount" type="number" min="0.01" step="0.01" placeholder="المبلغ $" required>
-        <input name="paid_at" type="date" required>
-        <input name="method" placeholder="الطريقة (تحويل، PayPal…)" maxlength="60">
-        <input name="note" placeholder="ملاحظة" maxlength="300">
-        <button class="btn" type="submit">سجّل</button>
-      </form>
-      <p class="err" id="payMsg"></p>
-      <div class="table-wrap"><table id="payouts"></table></div>
-    </section>
-
-    <section class="card">
-      <h2>مستخدمين حكاية تون (السحابة)</h2>
-      <div class="row wrap-row">
-        <input id="userSearch" placeholder="بحث بالإيميل أو الكود" dir="auto">
-        <select id="userFilter"><option value="all">الكل</option><option value="paid">مدفوع</option><option value="free">مجاني</option><option value="ref">بكود مسوّق</option></select>
-        <button class="btn ghost" id="exportUsers" type="button">تصدير CSV</button>
+    <main class="wrap">
+      <!-- الرئيسية -->
+      <div class="page" data-page="home">
+        <section class="card hero-card">
+          <h2>الموقع وصفحة التسويق</h2>
+          <div class="kpis" id="kpis"></div>
+        </section>
+        <section class="card" id="cloudCard">
+          <h2>التطبيق السحابي</h2>
+          <div id="cloudKpis" class="kpis"></div>
+          <div id="cloudMore" class="small"></div>
+          <p class="small">«خلص» يعني إن متصفح العميل أبلغ إن الفيديو انصنع، وهذا مو تحقق مستقل من الخادم.</p>
+        </section>
+        <section class="card">
+          <h2>القمع: كم واحد وصل لكل خطوة</h2>
+          <div id="funnel" class="funnel"></div>
+        </section>
       </div>
-      <p class="small" id="usersNote"></p>
-      <div class="table-wrap"><table id="users"></table></div>
-    </section>
 
-    <section class="card">
-      <h2>روابط الدعوة (المشاهير والمسوقين)</h2>
-      <p class="small">نوع المسوّق: <select id="kindFilter"><option value="all">الكل</option><option value="commission">بنسبة</option><option value="fixed">بمبلغ ثابت</option><option value="no_commission">بدون عمولة</option></select> · مزايا كل كود (الفيديوهات المجانية، الخصم، العمولة) تحددها من زر ⚙️ في جدول الروابط.</p>
-      <form id="refForm" class="row wrap-row">
-        <input name="name" placeholder="اسم المسوّق" required>
-        <input name="code" placeholder="الكود (حروف إنجليزية)" dir="ltr" required pattern="[a-z0-9_-]{2,32}">
-        <input name="contact" placeholder="التواصل (اختياري)">
-        <input name="pct" type="number" min="0" max="100" step="1" value="20" title="العمولة %">
-        <select name="type" title="النوع اللي يظهر لزوار هذا الرابط" id="refType"></select>
-        <button class="btn" type="submit">إنشاء رابط</button>
-      </form>
-      <p class="err" id="refMsg"></p>
-      <div class="table-wrap"><table id="refs"></table></div>
-    </section>
+      <!-- المستخدمين -->
+      <div class="page" data-page="users" hidden>
+        <section class="card">
+          <h2>مستخدمين التطبيق</h2>
+          <div class="row wrap-row">
+            <input id="userSearch" placeholder="بحث بالإيميل أو الكود" dir="auto">
+            <select id="userFilter"><option value="all">الكل</option><option value="paid">مدفوع</option><option value="free">مجاني</option><option value="ref">بكود مسوّق</option></select>
+            <button class="btn ghost" id="exportUsers" type="button">تصدير CSV</button>
+          </div>
+          <p class="small" id="usersNote"></p>
+          <div class="table-wrap"><table id="users"></table></div>
+        </section>
+      </div>
 
-    <section class="card">
-      <h2>حسابات المسوّقين</h2>
-      <p class="small">المسوّق يسجّل من صفحة <a id="partnerLink" href="partner.html" target="_blank" rel="noopener">partner.html</a>، وأنت توافق عليه وتربطه بروابطه. كل مسوّق يشوف زواره ومبيعاته وعملاءه هو بس، وبيانات العملاء مشفّرة لك وله.</p>
-      <div class="table-wrap"><table id="affs"></table></div>
-    </section>
+      <!-- المسوقين والأكواد -->
+      <div class="page" data-page="codes" hidden>
+        <section class="card">
+          <h2>كود جديد</h2>
+          <form id="refForm" class="row wrap-row">
+            <input name="name" placeholder="اسم المسوّق أو العرض" required>
+            <input name="code" placeholder="الكود (حروف إنجليزية)" dir="ltr" required pattern="[a-z0-9_-]{2,32}">
+            <input name="contact" placeholder="التواصل (اختياري)">
+            <input name="pct" type="number" min="0" max="100" step="1" value="20" title="العمولة %">
+            <select name="type" title="النوع اللي يفتح للعميل" id="refType"></select>
+            <button class="btn" type="submit">＋ إنشاء</button>
+          </form>
+          <p class="err" id="refMsg"></p>
+          <p class="small">بعد الإنشاء اضغط ⚙️ جنب الكود عشان تحدد: العمولة (نسبة أو مبلغ أو بدون)، والفيديوهات المجانية، والخصم، وحدود الاستخدام، وهل هو كود عرض.</p>
+        </section>
+        <section class="card">
+          <div class="card-h"><h2>كل الأكواد والروابط</h2>
+            <label class="inline">النوع <select id="kindFilter"><option value="all">الكل</option><option value="commission">بنسبة</option><option value="fixed">بمبلغ ثابت</option><option value="no_commission">بدون عمولة</option></select></label></div>
+          <div class="table-wrap"><table id="refs"></table></div>
+        </section>
+        <section class="card">
+          <h2>حسابات المسوّقين</h2>
+          <p class="small">المسوّق يسجّل من <a id="partnerLink" href="partner.html" target="_blank" rel="noopener">صفحة المسوّقين</a>، وأنت توافق عليه وتربطه بأكواده. كل مسوّق يشوف بياناته هو بس.</p>
+          <div class="table-wrap"><table id="affs"></table></div>
+        </section>
+      </div>
 
-    <div class="grid2">
-      <section class="card"><h2>من وين جوا</h2><div class="table-wrap"><table id="sources"></table></div></section>
-      <section class="card"><h2>آخر المبيعات</h2><div class="table-wrap"><table id="sales"></table></div></section>
-    </div>
+      <!-- الأرباح -->
+      <div class="page" data-page="money" hidden>
+        <section class="card" id="earnCard">
+          <h2>أرباحي</h2>
+          <div class="kpis" id="earnKpis"></div>
+          <div class="table-wrap"><table id="earn"></table></div>
+        </section>
+        <section class="card">
+          <h2>سجّل دفعة لمسوّق</h2>
+          <form id="payForm" class="row wrap-row">
+            <select name="ref" id="payRef" required></select>
+            <input name="amount" type="number" min="0.01" step="0.01" placeholder="المبلغ $" required>
+            <input name="paid_at" type="date" required>
+            <input name="method" placeholder="الطريقة (تحويل، PayPal…)" maxlength="60">
+            <input name="note" placeholder="ملاحظة" maxlength="300">
+            <button class="btn" type="submit">سجّل</button>
+          </form>
+          <p class="err" id="payMsg"></p>
+          <div class="table-wrap"><table id="payouts"></table></div>
+        </section>
+      </div>
 
-    <section class="card">
-      <h2>الأقسام اللي شافوها وأسئلة FAQ</h2>
-      <div class="grid2"><div id="sections" class="bars"></div><div id="faqs" class="bars"></div></div>
-    </section>
+      <!-- المبيعات والعملاء -->
+      <div class="page" data-page="sales" hidden>
+        <section class="card"><h2>آخر المبيعات</h2><div class="table-wrap"><table id="sales"></table></div></section>
+        <section class="card">
+          <h2>العملاء المحتملين: مين تتواصل معه</h2>
+          <p class="small">«اتصل الحين» = وصل للدفع وما اشترى وقضى وقت. «تابع» = مهتم بس أقل.</p>
+          <div class="row">
+            <select id="leadFilter"><option value="all">الكل</option><option value="hot">اتصل الحين</option><option value="warm">تابع</option><option value="bought">اشتروا</option></select>
+            <button class="btn ghost" id="exportLeads" type="button">تصدير CSV</button>
+          </div>
+          <div class="table-wrap"><table id="leads"></table></div>
+        </section>
+      </div>
+
+      <!-- الزوار -->
+      <div class="page" data-page="visits" hidden>
+        <div class="grid2">
+          <section class="card"><h2>كم وقت يقضون بالصفحة</h2><div id="timeDist" class="bars"></div><p class="small" id="timeNote"></p></section>
+          <section class="card"><h2>وين يوقفون بالنزول</h2><div id="scrollDist" class="bars"></div></section>
+        </div>
+        <div class="grid2">
+          <section class="card"><h2>من وين جوا</h2><div class="table-wrap"><table id="sources"></table></div></section>
+          <section class="card"><h2>الأقسام والأسئلة</h2><div id="sections" class="bars"></div><div id="faqs" class="bars"></div></section>
+        </div>
+      </div>
+
+      <!-- أنواع الفيديو -->
+      <div class="page" data-page="types" hidden>
+        <section class="card">
+          <h2>أنواع الفيديو في التطبيق</h2>
+          <p class="small" id="typesNote">كل الأنواع اللي يقدر العميل يصنعها، وكم فيديو انصنع من كل نوع (من الموقع أو من وكيل عن طريق MCP).</p>
+          <div class="kpis" id="typesKpis"></div>
+        </section>
+        <div class="tiles" id="typesGrid"></div>
+      </div>
+
+      <!-- الإضافات -->
+      <div class="page" data-page="plugins" hidden>
+        <section class="card">
+          <h2>الربط عن طريق MCP</h2>
+          <p class="small">الوكلاء (Claude وChatGPT وCursor وغيرهم) يتصلون بخادم MCP بمفتاح ربط يسويه العميل من لوحته.</p>
+          <div class="kpis" id="mcpKpis"></div>
+          <p class="small">عنوان الخادم: <code dir="ltr">https://hikaya.yusefai.com/mcp</code></p>
+        </section>
+        <div class="filters" id="plugFilter"></div>
+        <div class="tiles" id="pluginsGrid"></div>
+      </div>
+
+      <!-- الخدمات -->
+      <div class="page" data-page="services" hidden>
+        <div class="tiles" id="servicesGrid"></div>
+      </div>
+
+      <!-- الأمان -->
+      <div class="page" data-page="security" hidden>
+        <section class="card">
+          <h2>حماية حسابك</h2>
+          <div class="sec-list">
+            <div class="sec-row"><div><b>التحقق بخطوتين</b><span class="small">رمز من جوالك مع كل دخول. لو ضاع الجوال: Supabase ← Authentication ← Users ← حسابك ← احذف عامل MFA.</span></div><button class="btn ghost" id="mfaBtn" type="button">🛡️ التحقق بخطوتين</button></div>
+            <div class="sec-row"><div><b>تذكّر هذا الجهاز</b><span class="small">ما يطلب كلمة فك التشفير على هذا الجهاز لمدة 30 يوم.</span></div><button class="btn ghost" id="devBtn" type="button">📌 تذكّر هذا الجهاز</button></div>
+            <div class="sec-row"><div><b>كلمة المرور</b><span class="small">غيّرها، أو جهّز طريقة الاسترجاع.</span></div><button class="btn ghost" id="pwBtn" type="button">🔑 كلمة المرور</button></div>
+          </div>
+        </section>
+        <section class="card" id="pwPanel" hidden></section>
+      </div>
   <dialog id="codeDlg" class="card code-dlg">
     <form id="codeForm" method="dialog">
       <h3>إعدادات الكود <span id="cdCode" dir="ltr"></span></h3>
@@ -191,7 +260,8 @@
       <div class="row"><button class="btn" type="submit">احفظ</button> <button class="btn ghost" type="button" id="cdCancel">إلغاء</button></div>
     </form>
   </dialog>
-  </main>
+    </main>
+  </div>
 </div>
 
 <script src="config.js?v=7"></script>
@@ -200,6 +270,7 @@
 <script src="account.js?v=1"></script>
 <script src="recover.js?v=1"></script>
 <script src="remember.js?v=1"></script>
-<script src="admin.js?v=16"></script>
+<script src="catalog.js?v=1"></script>
+<script src="admin.js?v=17"></script>
 </body>
 </html>

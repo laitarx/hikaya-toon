@@ -113,7 +113,7 @@
     $('unlock').hidden = true; $('app').hidden = false; load();
   }
   HKPassword({ panel: $('pwPanel'), API, KEY, token, api, uid: () => UID });
-  $('pwBtn').addEventListener('click', () => { $('pwPanel').hidden = !$('pwPanel').hidden; });
+  $('pwBtn').addEventListener('click', () => { $('pwPanel').hidden = !$('pwPanel').hidden; if (!$('pwPanel').hidden) $('pwPanel').scrollIntoView({ behavior: 'smooth' }); });
   $('mfaBtn').addEventListener('click', async () => {
     try {
       const me = await authU('GET', 'user');
@@ -209,6 +209,76 @@
     render();
   }
   $('range').addEventListener('change', load); $('reload').addEventListener('click', load);
+
+  // ---------- pages (sidebar) ----------
+  const PAGES = {
+    home: ['الرئيسية', 'نظرة سريعة على الموقع والتطبيق'], users: ['المستخدمين', 'كل حسابات التطبيق السحابي'],
+    codes: ['المسوّقين والأكواد', 'أكواد المسوّقين والعروض، وإعدادات كل كود'], money: ['الأرباح والدفعات', 'الدخل والعمولات وتسجيل الدفعات'],
+    sales: ['المبيعات والعملاء', 'آخر المبيعات والعملاء اللي يستاهلون تتواصل معهم'], visits: ['الزوار والصفحة', 'كيف يتصرف الزوار في صفحة التسويق'],
+    types: ['أنواع الفيديو', 'كل أنواع الفيديو في التطبيق واستخدامها'], plugins: ['الإضافات والربط', 'كل الإضافات وطريقة ربطها، وحالة MCP'],
+    services: ['الخدمات والروابط', 'كل الخدمات اللي يشتغل عليها الموقع'], security: ['الأمان', 'حماية حساب المدير'],
+  };
+  function go(p) {
+    if (!PAGES[p]) p = 'home';
+    document.querySelectorAll('.page').forEach((el) => { el.hidden = el.dataset.page !== p; });
+    document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.page === p));
+    $('pageTitle').textContent = PAGES[p][0]; $('pageSub').textContent = PAGES[p][1];
+    $('app').classList.remove('open');
+    if (location.hash.slice(1) !== p) history.replaceState(null, '', '#' + p);
+    window.scrollTo(0, 0);
+  }
+  $('nav').addEventListener('click', (e) => { const b = e.target.closest('[data-page]'); if (b) go(b.dataset.page); });
+  $('menuBtn').addEventListener('click', () => $('app').classList.toggle('open'));
+  window.addEventListener('hashchange', () => go(location.hash.slice(1)));
+  $('pwBtn').addEventListener('click', () => go('security'));
+  go(location.hash.slice(1));
+
+  // ---------- video types, plugins, services ----------
+  const CAT = window.HK_CATALOG || { types: [], plugins: [], kinds: {} };
+  const TYPE_IC = { hikaya: '🗳️', 'pixel-body': '🧬', detective: '🕵️', 'how-it-works': '⚙️', 'true-story': '📜', science: '🔬', weird3d: '🧊', paper: '📄', brand: '📣', 'rise-ai': '🚀', challenge: '📅', city: '🏘️', whatif: '🌍' };
+  const PLUG_IC = { 'claude-code': '⌨️', claude: '✳️', chatgpt: '💬', codex: '🧑‍💻', cursor: '🖱️', antigravity: '🪐', gemini: '✨', 'ai-studio': '🧪', flow: '🎞️', elevenlabs: '🎙️', 'yusef-edit': '✂️', 'yusef-motion': '🎨' };
+  const ago = (t) => { if (!t) return 'ما انستخدم'; const d = Math.floor((Date.now() - new Date(t)) / 864e5); return d <= 0 ? 'اليوم' : d === 1 ? 'أمس' : 'قبل ' + d + ' يوم'; };
+  let plugKind = 'all';
+  function renderCatalog(c) {
+    c = c || {}; const T = c.types || {}; const M = c.mcp || {};
+    const refsBy = {}; (DATA.refs || []).forEach((r) => { if (r.default_type) refsBy[r.default_type] = (refsBy[r.default_type] || 0) + 1; });
+    const sum = (k) => Object.values(T).reduce((a, t) => a + (t[k] || 0), 0);
+    const kp = (rows) => rows.map(([l, v]) => `<div class="kpi"><b>${esc(typeof v === 'number' ? fmt(v) : v)}</b><span>${esc(l)}</span></div>`).join('');
+    $('typesKpis').innerHTML = kp([['أنواع متاحة', CAT.types.filter((t) => t.ready).length + ' / ' + CAT.types.length], ['فيديوهات انطلبت', sum('jobs')], ['خلصت', sum('done')], ['من وكيل (MCP)', sum('mcp')], ['من الموقع', sum('web')]]);
+    if (c.error) $('typesNote').textContent = 'ما قدرنا نحمّل الأرقام: ' + c.error;
+    const order = CAT.types.slice().sort((a, b) => ((T[b.id] || {}).jobs || 0) - ((T[a.id] || {}).jobs || 0));
+    $('typesGrid').innerHTML = order.map((t) => { const x = T[t.id] || {};
+      return `<div class="tile"><div class="tile-h"><div class="tile-ic">${TYPE_IC[t.id] || '🎬'}</div><div><b>${esc(t.name)}</b><span class="small" dir="ltr">${esc(t.id)}</span></div></div>
+        <div class="chips"><span class="chip ${t.ready ? 'ok' : 'no'}">${t.ready ? 'شغّال في التطبيق' : 'مو جاهز'}</span>${t.images ? '<span class="chip import">يحتاج صور</span>' : ''}${t.len ? `<span class="chip">${esc([].concat(t.len).join('–'))} ث</span>` : ''}${refsBy[t.id] ? `<span class="chip mcp">${refsBy[t.id]} رابط مسوّق</span>` : ''}</div>
+        <p class="small">${esc(t.en)}</p>
+        <div class="stats"><div><b>${fmt(x.jobs)}</b><span>انطلب</span></div><div><b>${fmt(x.done)}</b><span>خلص</span></div><div><b>${fmt(x.people)}</b><span>شخص</span></div></div>
+        <div class="tile-f"><span>MCP ${fmt(x.mcp)} · الموقع ${fmt(x.web)}</span><span>آخر مرة: ${ago(x.last)}</span></div></div>`; }).join('');
+
+    $('mcpKpis').innerHTML = kp([['مفاتيح ربط فعّالة', M.tokens || 0], ['أشخاص ربطوا وكيل', M.people || 0], ['انستخدمت آخر 7 أيام', M.used_7d || 0], ['فيديوهات من وكيل', M.jobs || 0], ['فيديوهات من الموقع', c.web_jobs || 0], ['آخر استخدام', ago(M.last_used)]]);
+    const kinds = ['all'].concat(Object.keys(CAT.kinds).filter((k) => CAT.plugins.some((p) => p.kind === k)));
+    $('plugFilter').innerHTML = kinds.map((k) => `<button type="button" data-k="${k}" class="${k === plugKind ? 'on' : ''}">${k === 'all' ? 'الكل (' + CAT.plugins.length + ')' : esc(CAT.kinds[k].ar) + ' (' + CAT.plugins.filter((p) => p.kind === k).length + ')'}</button>`).join('');
+    $('pluginsGrid').innerHTML = CAT.plugins.filter((p) => plugKind === 'all' || p.kind === plugKind).map((p) => `<div class="tile"><div class="tile-h"><div class="tile-ic">${PLUG_IC[p.id] || '🧩'}</div><div><b>${esc(p.name)}</b><span class="chip ${esc(p.kind)}">${esc((CAT.kinds[p.kind] || {}).ar || p.kind)}</span></div></div>
+        <p>${esc(p.use)}</p><p class="small"><b>يحتاج:</b> ${esc(p.needs)}</p><p class="small"><b>التكلفة على العميل:</b> ${esc(p.cost)}</p>
+        <div class="tile-f"><span>${esc((CAT.kinds[p.kind] || {}).tip || '')}</span><a href="${esc(p.url)}" target="_blank" rel="noopener">الموقع ↗</a></div></div>`).join('');
+  }
+  $('plugFilter').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; plugKind = b.dataset.k; renderCatalog(renderCatalog.last); });
+  const _rc = renderCatalog; renderCatalog = (c) => { renderCatalog.last = c; _rc(c); };
+  renderCatalog({});
+
+  const SERVICES = [
+    ['☁️', 'Cloudflare Pages', 'استضافة التطبيق hikaya.yusefai.com وخادم MCP', 'https://dash.cloudflare.com/?to=/:account/pages/view/hikaya-toon'],
+    ['🗄️', 'Supabase: قاعدة البيانات', 'الحسابات والأكواد والمبيعات والفيديوهات', 'https://supabase.com/dashboard/project/xdermizqdbgxogbcbfpz'],
+    ['📊', 'Supabase: الاستخدام', 'حدود الخطة المجانية وحجم القاعدة', 'https://supabase.com/dashboard/project/xdermizqdbgxogbcbfpz/usage'],
+    ['✉️', 'Supabase: حدود البريد', 'كم إيميل تسجيل دخول يطلع بالساعة', 'https://supabase.com/dashboard/project/xdermizqdbgxogbcbfpz/auth/rate-limits'],
+    ['👤', 'Supabase: المستخدمين', 'حذف عامل التحقق بخطوتين لو ضاع الجوال', 'https://supabase.com/dashboard/project/xdermizqdbgxogbcbfpz/auth/users'],
+    ['🛒', 'Gumroad', 'المنتج والسعر وأكواد الخصم وصافي المبيعات', 'https://app.gumroad.com/dashboard'],
+    ['🌐', 'صفحة التسويق', 'laitarx.github.io/hikaya-toon', 'https://laitarx.github.io/hikaya-toon/'],
+    ['🎬', 'التطبيق', 'hikaya.yusefai.com', 'https://hikaya.yusefai.com/'],
+    ['🤝', 'صفحة المسوّقين', 'تسجيل المسوّقين ولوحتهم', 'partner.html'],
+    ['📜', 'الشروط والسياسات', 'الشروط، الخصوصية، الاسترجاع، المسوّقين', 'https://hikaya.yusefai.com/terms'],
+  ];
+  $('servicesGrid').innerHTML = SERVICES.map(([ic, n, d, u]) => `<a class="tile tile-link" href="${u}" target="_blank" rel="noopener"><div class="tile-h"><div class="tile-ic">${ic}</div><div><b>${esc(n)}</b><span class="small">${esc(d)}</span></div></div><div class="tile-f"><span></span><span>افتح ↗</span></div></a>`).join('');
+
 
   function bars(el, rows, total) {
     const max = Math.max(1, ...rows.map((r) => r[1]));
@@ -440,6 +510,7 @@
     ]);
     CLOUD = { earn: earn || [], users: users || [], pays: pays || [] };
     renderEarn(); renderUsers();
+    renderCatalog(await api('rpc/admin_catalog', { method: 'POST', body: '{}' }).catch((e) => ({ error: e.message })));
   }
   function renderOverview(o) {
     const pct = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '—');
