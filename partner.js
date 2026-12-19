@@ -8,7 +8,8 @@
   const money = (c) => '$' + (Number(c || 0) / 100).toFixed(2).replace(/\.00$/, '');
   const mins = (s) => { s = Math.round(s || 0); return s < 60 ? s + ' ث' : Math.floor(s / 60) + ' د ' + (s % 60) + ' ث'; };
   const STAGES = ['', 'زار الصفحة', 'تفاعل', 'شاف الفيديو', 'ضغط شراء', 'كتب إيميله ورقمه', 'راح للدفع', 'اشترى'];
-  const TYPES = window.HK_TYPES || [];
+  const TYPES = ((window.HK_CATALOG || {}).types || []).map((t) => ({ key: t.id, name: t.name }));
+  const LEGACY = { rise: 'rise-ai', weird: 'weird3d', challenge: 'challenge' };
   const show = (id) => ['login', 'unlock', 'pending', 'app', 'setup', 'reset'].forEach((x) => { $(x).hidden = x !== id; });
   if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(API) || !KEY) { show('setup'); return; }
   const siteBase = (/^https:\/\//.test(S.siteUrl || '') ? S.siteUrl : 'https://laitarx.github.io/hikaya-toon/').replace(/\/?$/, '/');
@@ -96,6 +97,22 @@
   });
   HKPassword({ panel: $('pwPanel'), API, KEY, token, api, uid: () => UID });
   $('pwBtn').addEventListener('click', () => { $('pwPanel').hidden = !$('pwPanel').hidden; });
+
+  // ------------------------------------------------------------ pages (sidebar)
+  const PAGES = { home: 'نظرة سريعة على أرقامك', money: 'عمولتك والمبيعات والدفعات', visits: 'كم واحد زار روابطك ووين وصل', customers: 'الناس اللي جو من روابطك', guide: 'روابطك ومزايا أكوادك والقواعد', account: 'الأمان وشكل اللوحة' };
+  function go(p) {
+    if (!PAGES[p]) p = 'home';
+    document.querySelectorAll('.page').forEach((el) => { el.hidden = el.dataset.page !== p; });
+    document.querySelectorAll('#nav button').forEach((x) => x.classList.toggle('on', x.dataset.page === p));
+    $('pageSub').textContent = PAGES[p]; $('app').classList.remove('open');
+    if (location.hash.slice(1) !== p) history.replaceState(null, '', '#' + p);
+    window.scrollTo(0, 0);
+  }
+  $('nav').addEventListener('click', (e) => { const x = e.target.closest('[data-page]'); if (x) go(x.dataset.page); });
+  $('menuBtn').addEventListener('click', () => $('app').classList.toggle('open'));
+  window.addEventListener('hashchange', () => { if (!/access_token/.test(location.hash)) go(location.hash.slice(1)); });
+  if (!/access_token/.test(location.hash)) go(location.hash.slice(1));
+
   $('newKey').addEventListener('click', async () => {
     const pw = $('unlockForm').password.value; $('unlockMsg').textContent = '';
     if (pw.length < 10) { $('unlockMsg').textContent = 'اكتب كلمة مرورك الحالية فوق أول'; return; }
@@ -119,8 +136,6 @@
     R.style.setProperty('--fs', { s: '13px', m: '15px', l: '18px' }[THEME.size] || '15px');
     R.style.setProperty('--rad', THEME.corners === 'sharp' ? '4px' : '18px');
     R.style.setProperty('--pad', THEME.density === 'compact' ? '10px' : '16px');
-    const order = [THEME.first].concat(['money', 'visits', 'customers'].filter((x) => x !== THEME.first));
-    order.forEach((k) => { const el = document.querySelector(`[data-block="${k}"]`); if (el) $('blocks').appendChild(el); });
     $('swatches').innerHTML = COLORS.map((c) => `<button type="button" data-c="${c}" class="${c === THEME.color ? 'on' : ''}" aria-label="${c}"></button>`).join('');
     $('swatches').querySelectorAll('button').forEach((b) => { b.style.background = b.dataset.c; });
     document.querySelectorAll('#themePanel .seg').forEach((g) => g.querySelectorAll('button').forEach((b) => b.classList.toggle('on', THEME[g.dataset.key] === b.dataset.v)));
@@ -147,31 +162,48 @@
     if (!load.rem) { load.rem = true; if (PRIV && ($('loginForm').remember.checked || $('unlockForm').remember.checked) && !DEV.get()) await rememberDevice(); devLabel(); }
     const days = +$('range').value;
     try {
-      const [st, leads, sales] = await Promise.all([rpc('aff_stats', { p_days: days }), rpc('aff_leads', { p_days: days }), rpc('aff_sales', { p_days: days })]);
+      const [st, leads, sales, pays] = await Promise.all([rpc('aff_stats', { p_days: days }), rpc('aff_leads', { p_days: days }), rpc('aff_sales', { p_days: days }), rpc('aff_payouts').catch(() => [])]);
       for (const l of leads) { const d = PRIV && l.enc && await HKCrypto.open(l.enc, UID, PRIV); l.email = d ? d.email : '🔒'; l.phone = d ? d.phone : ''; }
       for (const x of sales) { const d = PRIV && x.enc && await HKCrypto.open(x.enc, UID, PRIV); x.email = d ? d.email : ''; }
-      render(st, leads, sales); $('live').classList.remove('off'); $('live').textContent = '● مباشر · ' + new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
+      render(st, leads, sales, pays || []); $('live').classList.remove('off'); $('live').textContent = '● مباشر · ' + new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
     } catch (e) { console.error(e); $('live').classList.add('off'); $('live').textContent = '● متوقف'; }
   }
   $('range').addEventListener('change', load);
   setInterval(() => { if (!document.hidden && !$('app').hidden) load(); }, 30000);
 
-  function render(st, leads, sales) {
+  function render(st, leads, sales, pays) {
     $('hello').textContent = 'أهلاً ' + (ME.name || '');
     // subscribers you brought pay every month, and you earn your % on every payment, not only the first
     const kpi = [['عمولتك', money(st.commission_cents), true], ['مبيعات', fmt(st.sales)], ['زوار', fmt(st.visitors)], ['عملاء محتملين', fmt(st.leads)],
       ['متوسط الوقت', mins(st.avg_sec)], ['تحويل', st.visitors ? ((st.sales / st.visitors) * 100).toFixed(1) + '%' : '0%']];
-    if (st.subs_active != null) kpi.push(['مشتركينك الفعّالين', fmt(st.subs_active)], ['بالتجربة المجانية', fmt(st.subs_trial)],
-      ['عمولتك الشهرية المتوقعة', money(st.monthly_commission_cents)], ['تجديدات شهرية', fmt(st.renewals)]);
     $('kpis').innerHTML = kpi.map(([l, v, big]) => `<div class="kpi ${big ? 'big' : ''}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
-    const typeName = (k) => (TYPES.find((t) => t.key === k) || TYPES[0] || {}).name || '';
-    $('byCode').innerHTML = '<tr><th>رابطك</th><th>النوع اللي يشوفه زوارك</th><th>النسبة</th><th>زوار</th><th>مبيعات</th><th>مشتركين</th><th>عمولتك</th></tr>' + st.by_code.map((c) => {
+    const typeName = (k) => ((TYPES.find((t) => t.key === (LEGACY[k] || k)) || {}).name) || 'الافتراضي';
+    $('byCode').innerHTML = '<tr><th>رابطك</th><th>النوع اللي يشوفه زوارك</th><th>عمولتك عن كل بيعة</th><th>زوار</th><th>مبيعات</th><th>عمولتك</th></tr>' + st.by_code.map((c) => {
       const me = ME.codes.find((x) => x.code === c.code) || {}; const link = inviteBase + '?ref=' + c.code;
-      return `<tr><td dir="ltr"><button class="link copy" data-link="${esc(link)}">${esc(link.replace(/^https?:\/\//, ''))} 📋</button></td><td>${esc(typeName(me.type))}</td><td>${esc(c.kind === 'fixed' ? '$' + (Number(c.fixed_cents || 0) / 100) + ' لكل بيعة' : c.kind === 'no_commission' ? '—' : +c.pct + '%')}</td><td>${fmt(c.visitors)}</td><td>${fmt(c.sales)}</td><td>${fmt(c.subs_active || 0)}</td><td>${money(c.commission_cents)}</td></tr>`;
+      return `<tr><td dir="ltr"><button class="link copy" data-link="${esc(link)}">${esc(link.replace(/^https?:\/\//, ''))} 📋</button></td><td>${esc(typeName(me.type))}</td><td>${esc(c.kind === 'fixed' ? '$' + (Number(c.fixed_cents || 0) / 100) + ' لكل بيعة' : c.kind === 'no_commission' ? '—' : +c.pct + '%')}</td><td>${fmt(c.visitors)}</td><td>${fmt(c.sales)}</td><td>${money(c.commission_cents)}</td></tr>`;
     }).join('');
-    const kindName = (x) => x.product !== 'subscription' ? 'شراء الأداة' : x.kind === 'trial' ? 'بداية تجربة (بدون عمولة)' : x.kind === 'renewal' ? 'تجديد شهري' : 'اشتراك (أول دفعة)';
+    const kindName = () => 'شراء حكاية تون';
     $('sales').innerHTML = '<tr><th>التاريخ</th><th>العميل</th><th>النوع</th><th>المبلغ</th><th>عمولتك</th></tr>' + (sales.map((x) =>
       `<tr class="${x.refunded || x.kind === 'trial' ? 'muted' : ''}"><td>${esc(new Date(x.created_at).toLocaleString('ar'))}</td><td dir="ltr">${esc(x.email || '—')}</td><td>${esc(kindName(x))}</td><td>${money(x.price_cents)}${x.refunded ? ' (مسترجع)' : ''}</td><td>${x.refunded ? '—' : money(x.commission_cents)}</td></tr>`).join('') || '<tr><td colspan="5" class="small">ما فيه مبيعات بهذي الفترة للحين</td></tr>');
+    const due = Number(st.commission_cents || 0), paid = pays.reduce((n, p) => n + Number(p.amount_cents || 0), 0);
+    $('payKpis').innerHTML = [['عمولتك المستحقة', money(due), true], ['وصلك', money(paid)], ['الباقي لك', money(Math.max(0, due - paid))]]
+      .map(([l, v, big]) => `<div class="kpi ${big ? 'big' : ''}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+    $('payouts').innerHTML = '<tr><th>التاريخ</th><th>الكود</th><th>المبلغ</th><th>الطريقة</th></tr>' + (pays.map((p) =>
+      `<tr><td>${esc(p.paid_at)}</td><td class="code">${esc(p.ref)}</td><td>${money(p.amount_cents)}</td><td>${esc(p.method || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="small">ما فيه دفعات مسجّلة للحين.</td></tr>');
+    const com = (c) => c.kind === 'fixed' ? money(c.fixed_cents) + ' عن كل بيعة' : c.kind === 'no_commission' ? 'بدون عمولة' : (+c.pct || 0) + '% من كل بيعة';
+    const linkOf = (c) => inviteBase + '?ref=' + c.code;
+    $('homeLinks').innerHTML = ME.codes.map((c) => `<div class="sec-row"><div><b dir="ltr">${esc(linkOf(c).replace(/^https?:\/\//, ''))}</b><span class="small">${esc(com(c))} · ${fmt(c.free_videos ?? 3)} فيديو مجاني للعميل${c.discount ? ' · خصم على الشراء' : ''}</span></div><button class="btn sm copy" type="button" data-link="${esc(linkOf(c))}">📋 نسخ</button></div>`).join('');
+    $('codeTiles').innerHTML = ME.codes.map((c) => `<div class="tile"><div class="tile-h"><div class="tile-ic">🎟️</div><div><b dir="ltr">${esc(c.code)}</b><span class="small">${c.active ? 'شغّال' : 'موقوف'}</span></div></div>
+      <div class="chips"><span class="chip ok">🎬 ${fmt(c.free_videos ?? 3)} فيديو مجاني</span>${c.discount ? '<span class="chip import">خصم على الشراء</span>' : ''}${c.auto_attach !== false ? '<span class="chip mcp">⚡ يتفعّل تلقائياً</span>' : ''}${c.is_promo ? '<span class="chip api">🎁 كود عرض</span>' : ''}</div>
+      <p><b>عمولتك:</b> ${esc(com(c))}</p><p class="small"><b>النوع اللي يفتح للعميل:</b> ${esc(typeName(c.type))}</p>
+      <div class="tile-f"><span dir="ltr">${esc(linkOf(c).replace(/^https?:\/\//, ''))}</span><button class="link copy" type="button" data-link="${esc(linkOf(c))}">📋 نسخ</button></div></div>`).join('');
+    const first = ME.codes[0] ? ME.codes[0].code : '';
+    $('linkTiles').innerHTML = [['🎬', 'التطبيق', 'اللي يفتحه العميل ويصنع فيه', inviteBase + (first ? '?ref=' + first : '')],
+      ['🌐', 'صفحة التعريف', 'تشرح الأداة بالتفصيل، ومعها كودك', siteBase + (first ? '?ref=' + first : '')],
+      ['🤝', 'شروط المسوّقين', 'العمولة والممنوع والإفصاح', 'https://hikaya.yusefai.com/affiliates'],
+      ['📜', 'الشروط والاسترجاع', 'اللي يوافق عليه العميل', 'https://hikaya.yusefai.com/terms'],
+      ['✉️', 'الدعم', 'yusefai855@gmail.com', 'mailto:yusefai855@gmail.com']]
+      .map(([ic, n, d, u]) => `<a class="tile tile-link" href="${esc(u)}" target="_blank" rel="noopener"><div class="tile-h"><div class="tile-ic">${ic}</div><div><b>${esc(n)}</b><span class="small">${esc(d)}</span></div></div></a>`).join('');
     // daily visitors
     const days = Math.min(+$('range').value, 30); const map = new Map(st.daily.map((d) => [d.d, d.v])); const arr = [];
     for (let i = days - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); arr.push([d, map.get(d) || 0]); }
@@ -185,7 +217,7 @@
       `<tr><td dir="ltr">${esc(l.email)}</td><td dir="ltr">${l.phone ? `<a href="https://wa.me/${esc(String(l.phone).replace(/\D/g, ''))}" target="_blank" rel="noopener noreferrer">${esc(l.phone)}</a>` : ''}</td>
         <td>${l.bought ? '<span class="tag bought">اشترى ✅</span>' : esc(STAGES[Math.min(7, l.stage || 5)])}</td><td>${esc(mins(l.total_sec))}</td><td class="code">${esc(l.ref)}</td><td>${esc(new Date(l.created_at).toLocaleDateString('ar'))}</td></tr>`).join('') || '<tr><td colspan="6" class="small">ما فيه عملاء بهذي الفترة للحين</td></tr>');
   }
-  document.addEventListener('click', (e) => { const b = e.target.closest('button.copy'); if (b) navigator.clipboard.writeText(b.dataset.link).then(() => { b.textContent = 'تم النسخ ✓'; }); });
+  document.addEventListener('click', (e) => { const b = e.target.closest('button.copy'); if (b) navigator.clipboard.writeText(b.dataset.link).then(() => { const t = b.textContent; b.textContent = 'تم النسخ ✓'; setTimeout(() => { b.textContent = t; }, 1500); }); });
 
   // back from the confirmation email: the session is in the address hash
   const hh = new URLSearchParams(location.hash.slice(1));

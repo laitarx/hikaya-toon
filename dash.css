@@ -154,3 +154,75 @@ td select { padding: 4px 8px; font-size: 13px; }
 }
 .tile-link { text-decoration: none; color: inherit; transition: transform .15s, border-color .15s; }
 .tile-link:hover { transform: translateY(-2px); border-color: var(--b); }
+
+/* ================= Hikaya Toon identity (same as hikaya.yusefai.com) ================= */
+:root {
+  --bg: #fbf3e4; --card: #fffaf0; --ink: #1f1a17; --muted: #5d544c; --line: #1f1a17; --soft: #f3e8d3;
+  --side: #fffaf0; --side-ink: #1f1a17; --y: #ffd43b; --y-ink: #1f1a17; --r: #e03131; --g: #2b8a3e; --b: #1c7ed6; --p: #4b2d8f;
+  --radius: 20px; --shadow: 5px 5px 0 var(--line); --shadow-s: 3px 3px 0 var(--line); --hair: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode=light]) { --bg: #17130f; --card: #231d17; --ink: #f5ede1; --muted: #c9bcab; --line: #000; --soft: #2d251d; --side: #231d17; --side-ink: #f5ede1; --shadow: 5px 5px 0 #000; --shadow-s: 3px 3px 0 #000; }
+}
+:root[data-mode=dark] { --bg: #17130f; --card: #231d17; --ink: #f5ede1; --muted: #c9bcab; --line: #000; --soft: #2d251d; --side: #231d17; --side-ink: #f5ede1; --shadow: 5px 5px 0 #000; --shadow-s: 3px 3px 0 #000; }
+body { font-size: 15px; }
+h1, h2 { font-family: Lalezar, Plex, sans-serif; font-weight: 400; letter-spacing: 0; }
+h1 { font-size: 30px; } h2 { font-size: 24px; } h3 { font-size: 16px; }
+h1 em, h2 em, .brand em { font-style: normal; color: var(--r); }
+.card, .tile { border: 3px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--card); }
+.btn { font: 21px/1.2 Lalezar, Plex, sans-serif; font-weight: 400; background: var(--y); color: #1f1a17; border: 3px solid var(--line); border-radius: 14px; padding: 6px 18px; box-shadow: var(--shadow-s); transition: transform .1s; }
+.btn:hover { filter: none; transform: translate(-2px, -2px); } .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line); }
+.btn.ghost { background: var(--card); color: var(--ink); border-color: var(--line); } .btn.ghost:hover { background: var(--card); }
+.btn.sm { font-size: 18px; padding: 3px 12px; }
+input, select, textarea { border: 2px solid var(--line); border-radius: 12px; background: #fff; color: #1f1a17; }
+input:focus, select:focus { border-color: var(--line); box-shadow: 0 0 0 3px color-mix(in srgb, var(--y) 70%, transparent); }
+.link { color: var(--b); }
+.center { background: var(--bg); }
+.login h1 { font-size: 34px; }
+
+/* sidebar: paper with an ink edge */
+.side { background: var(--side); color: var(--side-ink); border-inline-start: 3px solid var(--line); }
+.brand { border-bottom: 3px solid var(--line); padding-bottom: 14px; }
+.brand img { background: var(--y); border: 3px solid var(--line); border-radius: 12px; }
+.brand b { color: var(--ink); font-size: 26px; } .brand span { color: var(--muted); font-weight: 600; }
+.nav-h { color: var(--muted); font-size: 12px; }
+.nav button { color: var(--ink); border: 2px solid transparent; }
+.nav button:hover { background: var(--soft); color: var(--ink); }
+.nav button.on { background: var(--y); color: #1f1a17; border-color: var(--line); box-shadow: var(--shadow-s); }
+.side-foot .btn.ghost { background: var(--card); color: var(--ink); border-color: var(--line); }
+.side-foot .btn.ghost:hover { background: var(--card); }
+.top { background: color-mix(in srgb, var(--bg) 90%, transparent); border-bottom: 3px solid var(--line); }
+.menu { border: 3px solid var(--line); background: var(--card); box-shadow: var(--shadow-s); }
+
+/* numbers, bars, tables */
+.kpi { background: var(--card); border: 3px solid var(--line); border-radius: 16px; }
+.kpi b { font: 32px/1.1 Lalezar, Plex, sans-serif; font-weight: 400; }
+.hero-card .kpi:nth-child(-n+4) { background: color-mix(in srgb, var(--y) 30%, var(--card)); border-color: var(--line); }
+.track { height: 18px; background: var(--soft); border: 2px solid var(--line); border-radius: 8px; }
+.track span { background: var(--y); border-radius: 0; border-inline-end: 2px solid var(--line); }
+.step .track span { background: #8ce99a; }
+.table-wrap { border: 2px solid var(--line); border-radius: 14px; }
+th, td { border-bottom: 1px solid var(--hair); }
+tr:first-child th { background: var(--soft); color: var(--ink); }
+.tag { border: 2px solid var(--line); color: #1f1a17; }
+.tag.hot { background: #ffc9c9; color: #1f1a17; } .tag.warm { background: #fff3bf; color: #1f1a17; } .tag.bought { background: #b2f2bb; color: #1f1a17; }
+
+/* tiles */
+.tile-ic { background: var(--y); border: 2px solid var(--line); }
+.chip { border: 2px solid var(--line); background: var(--card); color: var(--ink); }
+.chip.ok { background: #b2f2bb; color: #1f1a17; } .chip.no { background: #ffc9c9; color: #1f1a17; }
+.chip.api { background: #a5d8ff; color: #1f1a17; } .chip.mcp { background: #d0bfff; color: #1f1a17; } .chip.import { background: #ffe8a3; color: #1f1a17; } .chip.link { background: var(--soft); color: var(--ink); }
+.stats div { background: var(--soft); border: 2px solid var(--line); }
+.stats b { font: 22px/1.1 Lalezar, Plex, sans-serif; font-weight: 400; }
+.filters button { border: 2px solid var(--line); border-radius: 12px; }
+.filters button.on { background: var(--y); color: #1f1a17; border-color: var(--line); box-shadow: var(--shadow-s); }
+.tile-link:hover { border-color: var(--line); transform: translate(-2px, -2px); }
+.sec-row { border-bottom: 2px dashed var(--hair); }
+.code-dlg { border: 3px solid var(--line); box-shadow: var(--shadow); }
+
+/* guide blocks (partner page) */
+.steps { counter-reset: s; display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 38px 1fr; gap: 10px; align-items: start; }
+.steps li::before { content: counter(s); font: 22px/34px Lalezar, sans-serif; text-align: center; width: 34px; height: 34px; border: 2px solid var(--line); border-radius: 50%; background: var(--y); color: #1f1a17; }
+.rules { display: grid; gap: 8px; margin: 0; padding-inline-start: 20px; }
+.note { background: color-mix(in srgb, var(--y) 22%, var(--card)); border: 2px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: 0; }

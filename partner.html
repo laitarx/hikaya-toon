@@ -8,15 +8,15 @@
 <meta name="referrer" content="no-referrer">
 <title>بوابة المسوّقين | حكاية تون</title>
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="admin.css?v=5">
-<link rel="stylesheet" href="partner.css?v=1">
+<link rel="stylesheet" href="dash.css?v=2">
+<link rel="stylesheet" href="partner.css?v=2">
 </head>
 <body>
 
 <section id="login" class="center" hidden>
   <form id="loginForm" class="card login">
-    <h1>بوابة المسوّقين</h1>
-    <p class="small">تابع زوار روابطك ومبيعاتك وعمولتك لحظة بلحظة. المشترك الشهري اللي يجي من رابطك، تاخذ نسبتك من كل شهر يدفعه.</p>
+    <h1>حكاية <em>تون</em> · بوابة المسوّقين</h1>
+    <p class="small">تابع زوار روابطك وعملاءك ومبيعاتك وعمولتك لحظة بلحظة.</p>
     <div class="seg" role="tablist"><button type="button" class="on" data-mode="in">دخول</button><button type="button" data-mode="up">حساب جديد</button></div>
     <label data-up hidden>اسمك أو اسم حسابك<input name="name" maxlength="80" autocomplete="name"></label>
     <label data-up hidden>كود رابطك (اللي أعطاك إياه صاحب الأداة)<input name="code" maxlength="32" dir="ltr" placeholder="مثال: safwan25" autocapitalize="off"></label>
@@ -58,58 +58,134 @@
   </div>
 </section>
 
-<div id="app" hidden>
-  <header class="top">
-    <h1 id="hello">أهلاً</h1>
-    <div class="tools">
-      <span class="live" id="live">● مباشر</span>
-      <select id="range" aria-label="الفترة"><option value="1">آخر 24 ساعة</option><option value="7">آخر 7 أيام</option><option value="30" selected>آخر 30 يوم</option><option value="3650">الكل</option></select>
-      <button class="btn ghost" id="themeBtn" type="button">🎨 التصميم</button>
-      <button class="btn ghost" id="devBtn" type="button">📌 تذكّر هذا الجهاز</button>
-      <button class="btn ghost" id="pwBtn" type="button">🔑 كلمة المرور</button>
-      <button class="btn ghost" type="button" data-logout>خروج</button>
+<div id="app" class="shell" hidden>
+  <aside class="side">
+    <div class="brand"><img src="assets/icon.svg" alt=""><div><b>حكاية <em>تون</em></b><span>بوابة المسوّقين</span></div></div>
+    <nav class="nav" id="nav">
+      <p class="nav-h">أرقامك</p>
+      <button data-page="home" class="on" type="button"><i>🏠</i>الرئيسية</button>
+      <button data-page="money" type="button"><i>💰</i>أرباحك</button>
+      <button data-page="visits" type="button"><i>📈</i>الزوار</button>
+      <button data-page="customers" type="button"><i>👥</i>عملاؤك</button>
+      <p class="nav-h">التسويق</p>
+      <button data-page="guide" type="button"><i>🎟️</i>روابطك ودليلك</button>
+      <p class="nav-h">حسابك</p>
+      <button data-page="account" type="button"><i>⚙️</i>الإعدادات</button>
+    </nav>
+    <div class="side-foot">
+      <a class="btn ghost sm" href="https://hikaya.yusefai.com/affiliates" target="_blank" rel="noopener">شروط المسوّقين ↗</a>
+      <button class="btn ghost sm" type="button" data-logout>خروج</button>
     </div>
-  </header>
+  </aside>
 
-  <main class="wrap">
-    <section class="card" id="pwPanel" hidden></section>
-    <section class="card theme" id="themePanel" hidden>
-      <h2>صمّم لوحتك</h2>
-      <div class="opts">
-        <div><b>اللون</b><div class="swatches" id="swatches"></div></div>
-        <div><b>الوضع</b><div class="seg" data-key="mode"><button type="button" data-v="auto">تلقائي</button><button type="button" data-v="light">فاتح</button><button type="button" data-v="dark">داكن</button></div></div>
-        <div><b>حجم الخط</b><div class="seg" data-key="size"><button type="button" data-v="s">صغير</button><button type="button" data-v="m">وسط</button><button type="button" data-v="l">كبير</button></div></div>
-        <div><b>الزوايا</b><div class="seg" data-key="corners"><button type="button" data-v="round">دائرية</button><button type="button" data-v="sharp">حادة</button></div></div>
-        <div><b>الكثافة</b><div class="seg" data-key="density"><button type="button" data-v="cozy">مريحة</button><button type="button" data-v="compact">مضغوطة</button></div></div>
-        <div><b>الترتيب</b><div class="seg" data-key="first"><button type="button" data-v="money">الأرباح أول</button><button type="button" data-v="visits">الزوار أول</button><button type="button" data-v="customers">العملاء أول</button></div></div>
+  <div class="main">
+    <header class="top">
+      <button class="menu" id="menuBtn" type="button" aria-label="القائمة">☰</button>
+      <div class="ttl"><h1 id="hello">أهلاً</h1><p class="small" id="pageSub">نظرة سريعة على أرقامك</p></div>
+      <div class="tools">
+        <span class="live" id="live">● مباشر</span>
+        <select id="range" aria-label="الفترة"><option value="1">آخر 24 ساعة</option><option value="7">آخر 7 أيام</option><option value="30" selected>آخر 30 يوم</option><option value="3650">الكل</option></select>
       </div>
-      <p class="small" id="themeMsg">يتحفظ تلقائياً في حسابك.</p>
-    </section>
+    </header>
 
-    <div class="kpis" id="kpis"></div>
+    <main class="wrap">
+      <div class="page" data-page="home">
+        <section class="card"><h2>أرقامك</h2><div class="kpis" id="kpis"></div></section>
+        <section class="card">
+          <h2>رابطك</h2>
+          <div id="homeLinks" class="sec-list"></div>
+          <p class="small">انسخ الرابط وحطه في البايو أو في وصف الفيديو. اللي يفتحه يتفعّل له كودك تلقائياً في التطبيق.</p>
+        </section>
+      </div>
 
-    <div class="blocks" id="blocks">
-      <section class="card" data-block="money">
-        <h2>أرباحك</h2>
-        <div class="table-wrap"><table id="byCode"></table></div>
-        <h3>المبيعات</h3>
-        <div class="table-wrap"><table id="sales"></table></div>
-      </section>
-      <section class="card" data-block="visits">
-        <h2>الزوار</h2>
-        <div id="daily" class="days"></div>
-        <h3>وين وصلوا</h3>
-        <div id="funnel" class="funnel"></div>
-      </section>
-      <section class="card" data-block="customers">
-        <h2>عملاؤك</h2>
-        <p class="small">هذول الناس اللي جو من روابطك وكتبوا إيميلهم ورقمهم. البيانات مشفّرة، وما يشوفها إلا أنت وصاحب الأداة.</p>
-        <div class="table-wrap"><table id="leads"></table></div>
-      </section>
-    </div>
-  </main>
+      <div class="page" data-page="money" hidden>
+        <section class="card">
+          <h2>أرباحك</h2>
+          <div class="kpis" id="payKpis"></div>
+          <div class="table-wrap"><table id="byCode"></table></div>
+        </section>
+        <section class="card"><h2>المبيعات</h2><div class="table-wrap"><table id="sales"></table></div></section>
+        <section class="card"><h2>الدفعات اللي وصلتك</h2><div class="table-wrap"><table id="payouts"></table></div></section>
+      </div>
+
+      <div class="page" data-page="visits" hidden>
+        <section class="card"><h2>الزوار يوم بيوم</h2><div id="daily" class="days"></div></section>
+        <section class="card"><h2>وين وصلوا</h2><div id="funnel" class="funnel"></div></section>
+      </div>
+
+      <div class="page" data-page="customers" hidden>
+        <section class="card">
+          <h2>عملاؤك</h2>
+          <p class="small">الناس اللي جو من روابطك وكتبوا إيميلهم ورقمهم. البيانات مشفّرة، وما يشوفها إلا أنت وصاحب الأداة.</p>
+          <div class="table-wrap"><table id="leads"></table></div>
+        </section>
+      </div>
+
+      <div class="page" data-page="guide" hidden>
+        <section class="card">
+          <h2>أكوادك ومزاياها</h2>
+          <div class="tiles" id="codeTiles"></div>
+        </section>
+        <section class="card">
+          <h2>كيف تبدأ</h2>
+          <ol class="steps">
+            <li><div><b>انسخ رابطك</b><br><span class="small">من فوق. الرابط يفتح التطبيق hikaya.yusefai.com وكودك فيه جاهز.</span></div></li>
+            <li><div><b>سوّ فيديو بالأداة نفسها</b><br><span class="small">أقوى إعلان إنك تنشر فيديو انصنع بحكاية تون، وتقول إنه انصنع بالمتصفح ووكيل الذكاء الاصطناعي.</span></div></li>
+            <li><div><b>انشر وقل إنه رابط إحالة</b><br><span class="small">لازم توضح إنه إعلان أو رابط إحالة، وفق الأنظمة.</span></div></li>
+            <li><div><b>تابع أرقامك هنا</b><br><span class="small">الزوار والعملاء والمبيعات تتحدث كل 30 ثانية.</span></div></li>
+          </ol>
+        </section>
+        <section class="card">
+          <h2>وش يقول للعميل؟</h2>
+          <ul class="rules">
+            <li>حكاية تون تطبيق في المتصفح: وكيلك الذكي (Claude أو ChatGPT أو Cursor أو Codex) يكتب الحلقة، والفيديو ينصنع في متصفحه.</li>
+            <li>يبدأ مجاناً، وكودك يعطيه فيديوهات مجانية زيادة.</li>
+            <li>الشراء دفعة وحدة من Gumroad، ويعطيه استخدام لا محدود ما دام الرندر في متصفحه. ما فيه اشتراك شهري.</li>
+            <li>يحتاج كمبيوتر فيه Chrome أو Edge. الجوال للمشاهدة بس للحين.</li>
+          </ul>
+        </section>
+        <section class="card">
+          <h2>القواعد</h2>
+          <ul class="rules">
+            <li>كل عميل يرتبط بأول كود مسوّق يستخدمه، وما ينتقل لمسوّق ثاني.</li>
+            <li>أكواد العروض الخاصة يقدر يستخدمها أي أحد، وما تغيّر المسوّق.</li>
+            <li>العمولة على البيع المدفوع فعلاً، وما فيه عمولة على التسجيل المجاني ولا على بيع انسترجع.</li>
+            <li>منتج رقمي: ما فيه استرجاع، إلا لو فيه خلل من عندنا، خلال 3 أيام أو بالإصلاح والتعويض.</li>
+            <li>ممنوع: تشتري بكودك لنفسك، أو تعد بشي مو موجود، أو خصومات وهمية، أو تنتحل هوية حكاية تون أو يوسف، أو الرسائل العشوائية.</li>
+          </ul>
+          <p class="note">الشروط الكاملة في <a href="https://hikaya.yusefai.com/affiliates" target="_blank" rel="noopener">شروط المسوّقين</a>. أي سؤال: <a href="mailto:yusefai855@gmail.com">yusefai855@gmail.com</a></p>
+        </section>
+        <section class="card">
+          <h2>روابط تحتاجها</h2>
+          <div class="tiles" id="linkTiles"></div>
+        </section>
+      </div>
+
+      <div class="page" data-page="account" hidden>
+        <section class="card">
+          <h2>حسابك</h2>
+          <div class="sec-list">
+            <div class="sec-row"><div><b>تذكّر هذا الجهاز</b><span class="small">تدخل بدون كلمة مرور 30 يوم. لا تسويها في جهاز مشترك.</span></div><button class="btn ghost" id="devBtn" type="button">📌 تذكّر هذا الجهاز</button></div>
+            <div class="sec-row"><div><b>كلمة المرور</b><span class="small">هي مفتاح فك تشفير بيانات عملائك.</span></div><button class="btn ghost" id="pwBtn" type="button">🔑 كلمة المرور</button></div>
+            <div class="sec-row"><div><b>شكل لوحتك</b><span class="small">اللون والوضع وحجم الخط والزوايا.</span></div><button class="btn ghost" id="themeBtn" type="button">🎨 التصميم</button></div>
+          </div>
+        </section>
+        <section class="card" id="pwPanel" hidden></section>
+        <section class="card theme" id="themePanel" hidden>
+          <h2>صمّم لوحتك</h2>
+          <div class="opts">
+            <div><b>اللون</b><div class="swatches" id="swatches"></div></div>
+            <div><b>الوضع</b><div class="seg" data-key="mode"><button type="button" data-v="auto">تلقائي</button><button type="button" data-v="light">فاتح</button><button type="button" data-v="dark">داكن</button></div></div>
+            <div><b>حجم الخط</b><div class="seg" data-key="size"><button type="button" data-v="s">صغير</button><button type="button" data-v="m">وسط</button><button type="button" data-v="l">كبير</button></div></div>
+            <div><b>الزوايا</b><div class="seg" data-key="corners"><button type="button" data-v="round">دائرية</button><button type="button" data-v="sharp">حادة</button></div></div>
+            <div><b>الكثافة</b><div class="seg" data-key="density"><button type="button" data-v="cozy">مريحة</button><button type="button" data-v="compact">مضغوطة</button></div></div>
+          </div>
+          <p class="small" id="themeMsg">يتحفظ تلقائياً في حسابك.</p>
+        </section>
+      </div>
+    </main>
+  </div>
 </div>
-
 <section id="setup" class="center" hidden><div class="card login"><h1>الربط ناقص</h1></div></section>
 
 <script src="config.js?v=7"></script>
@@ -118,6 +194,7 @@
 <script src="account.js?v=1"></script>
 <script src="recover.js?v=1"></script>
 <script src="remember.js?v=1"></script>
-<script src="partner.js?v=9"></script>
+<script src="catalog.js?v=1"></script>
+<script src="partner.js?v=10"></script>
 </body>
 </html>
