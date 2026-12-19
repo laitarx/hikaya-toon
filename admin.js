@@ -307,8 +307,6 @@
     const kpi = [
       ['زوار', uniq], ['زيارات', sessions.length], ['متوسط الوقت', mins(avg)], ['ضغطوا شراء', reached(4)],
       ['عملاء محتملين', leads.length], ['مبيعات', real.length], ['الدخل', '$' + revenue.toFixed(0)], ['تحويل زائر ← شراء', uniq ? ((real.length / uniq) * 100).toFixed(1) + '%' : '0%'],
-      ['مشتركين فعّالين', active.length], ['بالتجربة المجانية', subs.filter((s) => s.status === 'trial').length],
-      ['دخل شهري متكرر', '$' + mrr.toFixed(0)], ['اشتراكات انتهت', subs.filter((s) => s.status === 'ended').length],
     ];
     $('kpis').innerHTML = kpi.map(([l, v]) => `<div class="kpi"><b>${esc(typeof v === 'number' ? fmt(v) : v)}</b><span>${esc(l)}</span></div>`).join('');
 
@@ -417,13 +415,13 @@
     } catch (err) { $('cdMsg').textContent = err.message; }
   });
   function renderRefs() {
-    $('refs').innerHTML = '<tr><th>المسوّق</th><th>الرابط</th><th>النوع</th><th>حسابه</th><th>زوار</th><th>ضغطوا شراء</th><th>عملاء</th><th>مبيعات</th><th>مشتركين</th><th>الدخل</th><th>عمولته</th><th title="كود الخصم · الفيديوهات المجانية · ⚡ يتفعّل تلقائياً · 👤 مرات الاستخدام · 🎁 كود عرض">المزايا</th><th>تحويل</th><th></th></tr>' +
+    $('refs').innerHTML = '<tr><th>المسوّق</th><th>الرابط</th><th>النوع</th><th>حسابه</th><th>زوار</th><th>ضغطوا شراء</th><th>عملاء</th><th>مبيعات</th><th>الدخل</th><th>عمولته</th><th title="كود الخصم · الفيديوهات المجانية · ⚡ يتفعّل تلقائياً · 👤 مرات الاستخدام · 🎁 كود عرض">المزايا</th><th>تحويل</th><th></th></tr>' +
       DATA.refs.map((r) => {
         const rev = (r.revenue_cents || 0) / 100; const link = inviteBase + '?ref=' + r.code;
         return `<tr class="${r.active ? '' : 'muted'}" data-code="${esc(r.code)}"><td>${esc(r.name)}</td><td dir="ltr"><button class="link copy" data-link="${esc(link)}">${esc(link.replace(/^https?:\/\//, ''))} 📋</button></td>
         <td><select class="rtype" title="النوع اللي يفتح للعميل في «فيديو جديد»"><option value="">الافتراضي</option>${APP_TYPES.map((t) => `<option value="${t.key}" ${t.key === (LEGACY_TYPE[r.default_type] || r.default_type) ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td>
         <td><select class="raff"><option value="">—</option>${DATA.affs.filter((a) => a.status === 'approved').map((a) => `<option value="${esc(a.user_id)}" ${a.user_id === r.affiliate_id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></td>
-        <td>${fmt(r.visitors)}</td><td>${fmt(r.buy_clicks)}</td><td>${fmt(r.leads)}</td><td>${fmt(r.sales)}</td><td title="فعّالين · بالتجربة">${fmt(r.subs_active)}${r.subs_trial ? ' <span class="small">+' + fmt(r.subs_trial) + ' تجربة</span>' : ''}</td><td>$${rev.toFixed(0)}</td><td>$${(Number(r.commission_cents || 0) / 100).toFixed(0)} <span class="small">(${esc(comLabel(r))})</span> <button class="link cfg" title="إعدادات الكود">⚙️</button></td>
+        <td>${fmt(r.visitors)}</td><td>${fmt(r.buy_clicks)}</td><td>${fmt(r.leads)}</td><td>${fmt(r.sales)}</td><td>$${rev.toFixed(0)}</td><td>$${(Number(r.commission_cents || 0) / 100).toFixed(0)} <span class="small">(${esc(comLabel(r))})</span> <button class="link cfg" title="إعدادات الكود">⚙️</button></td>
         <td><button class="link cfg" title="إعدادات الكود">${r.discount === false ? '❌ بدون خصم' : '✅ ' + esc(r.gumroad_code || 'TOON15')} · 🎬 ${fmt(r.free_videos ?? 3)}${r.auto_attach === false ? '' : ' · ⚡'} · 👤${fmt(r.uses)}${r.max_total ? '/' + fmt(r.max_total) : ''}${r.is_promo ? ' · 🎁 عرض' : ''}</button></td>
         <td>${r.visitors ? ((r.sales / r.visitors) * 100).toFixed(1) + '%' : '—'}</td><td><button class="link toggle">${r.active ? 'إيقاف' : 'تفعيل'}</button> · <button class="link del">حذف</button></td></tr>`;
       }).join('');
