@@ -226,3 +226,8 @@ tr:first-child th { background: var(--soft); color: var(--ink); }
 .steps li::before { content: counter(s); font: 22px/34px Lalezar, sans-serif; text-align: center; width: 34px; height: 34px; border: 2px solid var(--line); border-radius: 50%; background: var(--y); color: #1f1a17; }
 .rules { display: grid; gap: 8px; margin: 0; padding-inline-start: 20px; }
 .note { background: color-mix(in srgb, var(--y) 22%, var(--card)); border: 2px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: 0; }
+
+/* code settings cards */
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13.5px; }
+.kv span { color: var(--muted); font-weight: 600; } .kv b { font-weight: 600; }
+.tile.off { opacity: .6; }

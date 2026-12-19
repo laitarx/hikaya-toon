@@ -213,7 +213,7 @@
   // ---------- pages (sidebar) ----------
   const PAGES = {
     home: ['الرئيسية', 'نظرة سريعة على الموقع والتطبيق'], users: ['المستخدمين', 'كل حسابات التطبيق السحابي'],
-    codes: ['المسوّقين والأكواد', 'أكواد المسوّقين والعروض، وإعدادات كل كود'], money: ['الأرباح والدفعات', 'الدخل والعمولات وتسجيل الدفعات'],
+    codes: ['المسوّقين والأكواد', 'إنشاء الأكواد وأرقام كل مسوّق'], settings: ['إعدادات الأكواد', 'العمولة والمزايا والحدود لكل كود'], money: ['الأرباح والدفعات', 'الدخل والعمولات وتسجيل الدفعات'],
     sales: ['المبيعات والعملاء', 'آخر المبيعات والعملاء اللي يستاهلون تتواصل معهم'], visits: ['الزوار والصفحة', 'كيف يتصرف الزوار في صفحة التسويق'],
     types: ['أنواع الفيديو', 'كل أنواع الفيديو في التطبيق واستخدامها'], plugins: ['الإضافات والربط', 'كل الإضافات وطريقة ربطها، وحالة MCP'],
     services: ['الخدمات والروابط', 'كل الخدمات اللي يشتغل عليها الموقع'], security: ['الأمان', 'حماية حساب المدير'],
@@ -228,6 +228,7 @@
     window.scrollTo(0, 0);
   }
   $('nav').addEventListener('click', (e) => { const b = e.target.closest('[data-page]'); if (b) go(b.dataset.page); });
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-goto]'); if (b) go(b.dataset.goto); });
   $('menuBtn').addEventListener('click', () => $('app').classList.toggle('open'));
   window.addEventListener('hashchange', () => go(location.hash.slice(1)));
   $('pwBtn').addEventListener('click', () => go('security'));
@@ -414,7 +415,24 @@
       $('codeDlg').close(); load();
     } catch (err) { $('cdMsg').textContent = err.message; }
   });
+  function renderCodeCards() {
+    const q = $('cfgSearch').value.trim().toLowerCase(), k = $('cfgKind').value;
+    const rows = (DATA.refs || []).filter((r) => (!q || r.code.includes(q) || String(r.name || '').toLowerCase().includes(q))
+      && (k === 'all' || (k === 'promo' ? r.is_promo : r.kind === k)));
+    const yes = (b, t) => `<span class="chip ${b ? 'ok' : ''}">${b ? '✓' : '✗'} ${t}</span>`;
+    $('codeCards').innerHTML = rows.map((r) => `<div class="tile ${r.active ? '' : 'off'}" data-code="${esc(r.code)}">
+      <div class="tile-h"><div class="tile-ic">${r.is_promo ? '🎁' : r.kind === 'no_commission' ? '🎟️' : '💰'}</div><div><b dir="ltr">${esc(r.code)}</b><span class="small">${esc(r.name || '')}${r.active ? '' : ' · موقوف'}</span></div></div>
+      <div class="kv"><span>المسوّق</span><b>${esc(KIND[r.kind] || 'بنسبة')}</b><span>العمولة</span><b>${esc(r.kind === 'no_commission' ? '—' : comLabel(r))}</b>
+        <span>فيديوهات مجانية</span><b>${fmt(r.free_videos ?? 3)} لكل استخدام</b><span>الخصم</span><b>${r.discount ? 'نعم · ' + esc(r.gumroad_code || 'TOON15') : 'لا'}</b>
+        <span>الاستخدام</span><b>${fmt(r.max_per_user || 1)} للشخص · ${r.max_total ? fmt(r.max_total) + ' بالكامل' : 'بلا حد'}</b><span>انستخدم</span><b>${fmt(r.uses)} مرة · ${fmt(r.people)} شخص</b></div>
+      <div class="chips">${yes(r.auto_attach !== false, 'يتفعّل تلقائياً')}${yes(r.is_promo, 'كود عرض للكل')}</div>
+      <div class="tile-f"><span>${fmt(r.sales)} مبيعات · ${money(r.commission_cents)} عمولة</span><button class="btn sm cfg" type="button">⚙️ عدّل</button></div></div>`).join('')
+      || '<p class="small">ما فيه أكواد بهذا البحث.</p>';
+  }
+  $('cfgSearch').addEventListener('input', renderCodeCards); $('cfgKind').addEventListener('change', renderCodeCards);
+  $('codeCards').addEventListener('click', (e) => { const b = e.target.closest('.cfg'); if (!b) return; const r = DATA.refs.find((x) => x.code === b.closest('[data-code]').dataset.code); if (r) openCfg(r); });
   function renderRefs() {
+    renderCodeCards();
     $('refs').innerHTML = '<tr><th>المسوّق</th><th>الرابط</th><th>النوع</th><th>حسابه</th><th>زوار</th><th>ضغطوا شراء</th><th>عملاء</th><th>مبيعات</th><th>الدخل</th><th>عمولته</th><th title="كود الخصم · الفيديوهات المجانية · ⚡ يتفعّل تلقائياً · 👤 مرات الاستخدام · 🎁 كود عرض">المزايا</th><th>تحويل</th><th></th></tr>' +
       DATA.refs.map((r) => {
         const rev = (r.revenue_cents || 0) / 100; const link = inviteBase + '?ref=' + r.code;
@@ -492,7 +510,8 @@
     if (!/^[a-z0-9_-]{2,32}$/.test(code)) { $('refMsg').textContent = 'الكود حروف إنجليزية صغيرة وأرقام فقط'; return; }
     try {
       await api('ref_links', { method: 'POST', body: JSON.stringify({ code, name: f.name.value.trim(), contact: f.contact.value.trim() || null, commission_pct: +f.pct.value || 0, default_type: f.type.value || null }) });
-      f.reset(); f.pct.value = 20; load();
+      f.reset(); f.pct.value = 20; await load();
+      const nr = (DATA.refs || []).find((x) => x.code === code); if (nr) { go('settings'); openCfg(nr); }
     } catch (err) { $('refMsg').textContent = /duplicate/i.test(err.message) ? 'الكود مستخدم' : err.message; }
   });
 
