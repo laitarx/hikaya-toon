@@ -1,11 +1,11 @@
 // Video types shown on the product page. Clicking a type switches the whole page to it.
 // Every clip in assets/types/ was made by the tool's own engines from an original script (no account's content).
 window.HK_CONNECT = {
-  elevenlabs: { name: 'ElevenLabs', what: 'الصوت', how: 'ربط مباشر: تحط مفتاح API مرة وحدة في ملف .env، والأداة تولّد الصوت وتوقيت كل كلمة بأمر واحد.' },
-  gemini: { name: 'Gemini', what: 'صور مرجعية وخلفيات وأفاتار', how: 'عبر المتصفح: الوكيل يفتح gemini.google.com بحسابك ويطلب الصورة، أو تنزّل الصورة بنفسك وتحطها في مجلد assets.' },
-  chatgpt: { name: 'ChatGPT', what: 'صور وأفكار وبحث', how: 'عبر المتصفح بحسابك، أو تنزّل الصور وتحطها في مجلد assets والأداة تركّبها.' },
-  flow: { name: 'Google Flow', what: 'لقطات فيديو واقعية (Veo)', how: 'عبر المتصفح: تولّد اللقطة في labs.google/flow وتنزّلها MP4 في مجلد broll، والأداة تقصّها وتركّبها بين المشاهد.' },
-  aistudio: { name: 'Google AI Studio', what: 'تدقيق المعلومات والأرقام', how: 'مفتاح API مجاني من aistudio.google.com في ملف .env، أو عبر المتصفح لو تبي تراجع بنفسك.' },
+  elevenlabs: { name: 'ElevenLabs', what: 'الصوت', how: 'تحط مفتاحك مرة وحدة في صفحة «الربط» بالتطبيق، ويبقى في متصفحك. الصوت وتوقيت كل كلمة يطلعون بضغطة.' },
+  gemini: { name: 'Gemini', what: 'صور مرجعية وخلفيات وأفاتار', how: 'بحسابك في gemini.google.com: تطلب الصورة، وترفعها في التطبيق، والأداة تركّبها.' },
+  chatgpt: { name: 'ChatGPT', what: 'صور وأفكار وبحث', how: 'بحسابك في ChatGPT: تطلب الصورة، وترفعها في التطبيق، والأداة تركّبها.' },
+  flow: { name: 'Google Flow', what: 'لقطات فيديو واقعية (Veo)', how: 'تولّد اللقطة في labs.google/flow بحسابك، وترفع ملف MP4 في التطبيق، والأداة تقصّها وتركّبها بين المشاهد.' },
+  aistudio: { name: 'Google AI Studio', what: 'تدقيق المعلومات والأرقام', how: 'تراجع الأرقام بحسابك في aistudio.google.com، أو تخلي وكيلك يراجعها قبل الحلقة.' },
   yusefedit: { name: 'Yusef Edit', what: 'مونتاج فيديو حقيقي', how: 'إضافة جاهزة لوكيلك: تعطيه فيديو كلام أو تصوير، ويقص السكتات ويركّب الكابشن واللقطات المرسومة فوقه.' },
   yusefmotion: { name: 'Yusef Motion', what: 'موشن قرافيكس ونصوص متحركة', how: 'إضافة جاهزة لوكيلك: مقدّمات وعناوين متحركة بخطك وألوانك، تنزل MP4 وتتركّب في الحلقة.' },
 };

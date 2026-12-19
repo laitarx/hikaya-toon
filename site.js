@@ -21,6 +21,8 @@
   if (refParam) { store.set('hk_ref', refParam); store.set('hk_ref_at', String(Date.now())); }
   const refAt = +(store.get('hk_ref_at') || 0);
   const ref = Date.now() - refAt < 30 * 864e5 ? (store.get('hk_ref') || '') : '';
+  // "try free" buttons open the app; a marketer's code rides along so it applies on its own
+  document.querySelectorAll('[data-try]').forEach((a) => { const u = new URL(a.href); if (ref) u.searchParams.set('ref', ref); a.href = u.toString(); });
   // clean the address bar so shared links do not carry someone else's code by accident
   if (refParam && history.replaceState) { params.delete('ref'); history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash); }
 
@@ -87,7 +89,7 @@
     const $ = (id) => document.getElementById(id);
     document.documentElement.style.setProperty('--red', T.color);
     $('hKicker').textContent = T.kicker; $('hTitle').innerHTML = T.h1; $('hLead').textContent = T.lead;
-    $('hChips').replaceChildren(...['ويندوز + أي وكيل ذكاء اصطناعي'].concat(T.chips).map((c) => Object.assign(document.createElement('li'), { textContent: c })));
+    $('hChips').replaceChildren(...['في المتصفح + أي وكيل ذكاء اصطناعي'].concat(T.chips).map((c) => Object.assign(document.createElement('li'), { textContent: c })));
     const hv = $('heroVideo');
     if (!hv.src.endsWith(T.full ? 'assets/hero.mp4' : T.video)) { hv.poster = T.full ? 'assets/poster.jpg' : T.poster; hv.src = T.full ? 'assets/hero.mp4' : T.video; hv.play().catch(() => {}); }
     hv.muted = true; $('soundBtn').textContent = T.full ? '▶ شغّل الحلقة كاملة بالصوت' : '🔊 شغّل بالصوت';

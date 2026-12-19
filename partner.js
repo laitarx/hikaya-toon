@@ -167,7 +167,7 @@
     const typeName = (k) => (TYPES.find((t) => t.key === k) || TYPES[0] || {}).name || '';
     $('byCode').innerHTML = '<tr><th>رابطك</th><th>النوع اللي يشوفه زوارك</th><th>النسبة</th><th>زوار</th><th>مبيعات</th><th>مشتركين</th><th>عمولتك</th></tr>' + st.by_code.map((c) => {
       const me = ME.codes.find((x) => x.code === c.code) || {}; const link = inviteBase + '?ref=' + c.code;
-      return `<tr><td dir="ltr"><button class="link copy" data-link="${esc(link)}">${esc(link.replace(/^https?:\/\//, ''))} 📋</button></td><td>${esc(typeName(me.type))}</td><td>${esc(+c.pct)}%</td><td>${fmt(c.visitors)}</td><td>${fmt(c.sales)}</td><td>${fmt(c.subs_active || 0)}</td><td>${money(c.commission_cents)}</td></tr>`;
+      return `<tr><td dir="ltr"><button class="link copy" data-link="${esc(link)}">${esc(link.replace(/^https?:\/\//, ''))} 📋</button></td><td>${esc(typeName(me.type))}</td><td>${esc(c.kind === 'fixed' ? '$' + (Number(c.fixed_cents || 0) / 100) + ' لكل بيعة' : c.kind === 'no_commission' ? '—' : +c.pct + '%')}</td><td>${fmt(c.visitors)}</td><td>${fmt(c.sales)}</td><td>${fmt(c.subs_active || 0)}</td><td>${money(c.commission_cents)}</td></tr>`;
     }).join('');
     const kindName = (x) => x.product !== 'subscription' ? 'شراء الأداة' : x.kind === 'trial' ? 'بداية تجربة (بدون عمولة)' : x.kind === 'renewal' ? 'تجديد شهري' : 'اشتراك (أول دفعة)';
     $('sales').innerHTML = '<tr><th>التاريخ</th><th>العميل</th><th>النوع</th><th>المبلغ</th><th>عمولتك</th></tr>' + (sales.map((x) =>

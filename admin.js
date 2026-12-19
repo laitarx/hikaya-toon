@@ -21,6 +21,38 @@
     if (!r.ok) throw new Error(j.msg || j.error_description || j.message || 'خطأ');
     return j;
   }
+  async function authU(method, path, body) {
+    const r = await fetch(API + '/auth/v1/' + path, { method, headers: { apikey: KEY, Authorization: 'Bearer ' + (await token()), 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.msg || j.error_description || j.message || 'خطأ ' + r.status);
+    return j;
+  }
+  const claims = (t) => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (_) { return {}; } };
+  // Two-step sign-in (TOTP). Once a factor is verified, is_admin() in the database also refuses an aal1 session.
+  function mfaStep(factorId, enroll) {
+    return new Promise((resolve, reject) => {
+      const f = $('mfaForm'); $('mfaMsg').textContent = ''; f.code.value = '';
+      $('mfaQr').hidden = !enroll;
+      if (enroll) { $('mfaImg').src = enroll.qr_code; $('mfaSecret').textContent = enroll.secret; }
+      $('mfaText').textContent = enroll ? 'صوّر الرمز بتطبيق مصادقة في جوالك (Google Authenticator أو Microsoft Authenticator أو 1Password)، وبعدين اكتب الرمز اللي يطلع لك.' : 'اكتب الرمز اللي من 6 أرقام من تطبيق المصادقة في جوالك.';
+      ['login', 'unlock', 'app'].forEach((id) => { $(id).hidden = true; }); $('mfa').hidden = false; f.code.focus();
+      f.onsubmit = async (e) => {
+        e.preventDefault(); $('mfaMsg').textContent = '';
+        try {
+          const ch = await authU('POST', 'factors/' + factorId + '/challenge');
+          keep(await authU('POST', 'factors/' + factorId + '/verify', { challenge_id: ch.id, code: f.code.value.trim() }));
+          $('mfa').hidden = true; resolve();
+        } catch (err) { $('mfaMsg').textContent = 'الرمز غلط أو انتهى. جرّب الرمز الجديد.'; }
+      };
+      $('mfaCancel').onclick = () => { $('mfa').hidden = true; reject(new Error('cancel')); };
+    });
+  }
+  async function mfaGate() {
+    const me = await authU('GET', 'user');
+    const f = (me.factors || []).find((x) => x.factor_type === 'totp' && x.status === 'verified');
+    if (f && claims(await token()).aal !== 'aal2') await mfaStep(f.id);
+    return !!f;
+  }
   function keep(j) { save({ at: j.access_token, rt: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 - 60000 }); }
   async function token() {
     if (!sess) throw new Error('auth');
@@ -69,6 +101,9 @@
     PRIV = k.priv;
   }
   async function enter(pw) {
+    try { $('mfaBtn').textContent = (await mfaGate()) ? '🛡️ التحقق بخطوتين: شغّال' : '🛡️ فعّل التحقق بخطوتين'; }
+    catch (err) { save(null); DEV.clear(); $('mfa').hidden = true; $('login').hidden = false; $('app').hidden = true; $('loginMsg').textContent = err.message === 'cancel' ? '' : err.message; return; }
+
     const ok = await api('rpc/claim_admin', { method: 'POST', body: '{}' });
     if (ok !== true) { save(null); $('login').hidden = false; $('app').hidden = true; $('loginMsg').textContent = 'هذا الحساب ما عنده صلاحية.'; return; }
     UID = uidOf(await token());
@@ -79,6 +114,17 @@
   }
   HKPassword({ panel: $('pwPanel'), API, KEY, token, api, uid: () => UID });
   $('pwBtn').addEventListener('click', () => { $('pwPanel').hidden = !$('pwPanel').hidden; });
+  $('mfaBtn').addEventListener('click', async () => {
+    try {
+      const me = await authU('GET', 'user');
+      if ((me.factors || []).some((x) => x.factor_type === 'totp' && x.status === 'verified')) { alert('التحقق بخطوتين شغّال على حسابك. لو ضاع جوالك: Supabase ← Authentication ← Users ← حسابك ← احذف عامل MFA.'); return; }
+      for (const x of me.factors || []) if (x.status !== 'verified') await authU('DELETE', 'factors/' + x.id).catch(() => {});
+      const en = await authU('POST', 'factors', { factor_type: 'totp', friendly_name: 'hikaya-admin-' + Date.now().toString(36) });
+      await mfaStep(en.id, en.totp);
+      $('mfaBtn').textContent = '🛡️ التحقق بخطوتين: شغّال'; $('app').hidden = false;
+      alert('تم ✓ من الحين كل دخول للوحة يطلب الرمز من جوالك.');
+    } catch (err) { $('mfa').hidden = true; $('app').hidden = false; if (err.message !== 'cancel') alert(err.message); }
+  });
   $('unlockForm').addEventListener('submit', async (e) => {
     e.preventDefault(); $('unlockMsg').textContent = '';
     try { await keys(e.target.password.value); if (!PRIV) throw new Error(); e.target.reset(); $('unlock').hidden = true; $('app').hidden = false; load(); }
@@ -267,15 +313,44 @@
   $('refType').innerHTML = TYPES.map((t) => `<option value="${t.key}">${esc(t.icon + ' ' + t.name)}</option>`).join('');
   const siteBase = (/^https:\/\//.test(S.siteUrl || '') ? S.siteUrl : 'https://laitarx.github.io/hikaya-toon/').replace(/\/?$/, '/');
   const inviteBase = (/^https:\/\//.test(S.appUrl || '') ? S.appUrl : siteBase).replace(/\/?$/, '/');
+  const comLabel = (r) => r.kind === 'no_commission' ? 'بدون عمولة' : r.kind === 'fixed' ? '$' + (Number(r.commission_fixed_cents || 0) / 100) + ' لكل بيعة' : +(r.commission_pct ?? r.pct) + '%';
+  const cdF = $('codeForm'); let cdCode = null;
+  const cdSync = () => { const k = cdF.kind.value; cdF.querySelectorAll('[data-for]').forEach((el) => { const w = el.dataset.for; el.hidden = w === 'discount' ? !cdF.discount.checked : w === 'nopromo' ? cdF.promo.checked : w !== k; }); };
+  cdF.kind.addEventListener('change', cdSync); cdF.discount.addEventListener('change', cdSync); cdF.promo.addEventListener('change', cdSync);
+  $('cdCancel').addEventListener('click', () => $('codeDlg').close());
+  function openCfg(r) {
+    cdCode = r.code; $('cdCode').textContent = r.code; $('cdMsg').textContent = '';
+    cdF.kind.value = r.kind || 'commission'; cdF.pct.value = +r.commission_pct; cdF.fixed.value = Number(r.commission_fixed_cents || 0) / 100;
+    cdF.free.value = r.free_videos ?? 3; cdF.discount.checked = r.discount !== false; cdF.gcode.value = r.gumroad_code || ''; cdF.auto.checked = r.auto_attach !== false;
+    cdF.promo.checked = !!r.is_promo; cdF.perUser.value = r.max_per_user || 1; cdF.total.value = r.max_total || '';
+    $('cdUses').textContent = 'انستخدم ' + fmt(r.uses) + ' مرة من ' + fmt(r.people) + ' شخص' + (r.max_total ? ' · باقي ' + fmt(Math.max(0, r.max_total - (r.uses || 0))) : '') + '.';
+    cdSync(); $('codeDlg').showModal();
+  }
+  cdF.addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = cdF;
+    const pct = Number(f.pct.value), fixed = Math.round(Number(f.fixed.value) * 100), free = Number(f.free.value), g = f.gcode.value.trim();
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) { $('cdMsg').textContent = 'النسبة من 0 إلى 100'; return; }
+    if (!Number.isFinite(fixed) || fixed < 0 || fixed > 100000) { $('cdMsg').textContent = 'المبلغ غير صحيح'; return; }
+    if (!Number.isInteger(free) || free < 0 || free > 50) { $('cdMsg').textContent = 'الفيديوهات المجانية من 0 إلى 50'; return; }
+    if (g && !/^[A-Za-z0-9_-]{2,40}$/.test(g)) { $('cdMsg').textContent = 'كود Gumroad حروف إنجليزية وأرقام بس'; return; }
+    const per = Number(f.perUser.value), tot = f.total.value === '' ? null : Number(f.total.value);
+    if (!Number.isInteger(per) || per < 1 || per > 100) { $('cdMsg').textContent = 'الاستخدام للشخص من 1 إلى 100'; return; }
+    if (tot !== null && (!Number.isInteger(tot) || tot < 1)) { $('cdMsg').textContent = 'الاستخدام الكلي رقم من 1 وفوق، أو اتركه فاضي'; return; }
+    const body = { kind: f.kind.value, commission_pct: pct, commission_fixed_cents: fixed, free_videos: free, discount: f.discount.checked, gumroad_code: g || null, auto_attach: f.auto.checked, is_promo: f.promo.checked, max_per_user: per, max_total: tot };
+    try {
+      await api('ref_links?code=eq.' + encodeURIComponent(cdCode), { method: 'PATCH', body: JSON.stringify(body) });
+      $('codeDlg').close(); load();
+    } catch (err) { $('cdMsg').textContent = err.message; }
+  });
   function renderRefs() {
-    $('refs').innerHTML = '<tr><th>المسوّق</th><th>الرابط</th><th>النوع</th><th>حسابه</th><th>زوار</th><th>ضغطوا شراء</th><th>عملاء</th><th>مبيعات</th><th>مشتركين</th><th>الدخل</th><th>عمولته</th><th title="خصم $15 بدل $49 لزوار هذا الرابط">الخصم</th><th>تحويل</th><th></th></tr>' +
+    $('refs').innerHTML = '<tr><th>المسوّق</th><th>الرابط</th><th>النوع</th><th>حسابه</th><th>زوار</th><th>ضغطوا شراء</th><th>عملاء</th><th>مبيعات</th><th>مشتركين</th><th>الدخل</th><th>عمولته</th><th title="كود الخصم · الفيديوهات المجانية · ⚡ يتفعّل تلقائياً · 👤 مرات الاستخدام · 🎁 كود عرض">المزايا</th><th>تحويل</th><th></th></tr>' +
       DATA.refs.map((r) => {
         const rev = (r.revenue_cents || 0) / 100; const link = inviteBase + '?ref=' + r.code;
         return `<tr class="${r.active ? '' : 'muted'}" data-code="${esc(r.code)}"><td>${esc(r.name)}</td><td dir="ltr"><button class="link copy" data-link="${esc(link)}">${esc(link.replace(/^https?:\/\//, ''))} 📋</button></td>
         <td><select class="rtype"><option value="">تحدي (افتراضي)</option>${TYPES.map((t) => `<option value="${t.key}" ${t.key === r.default_type ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td>
         <td><select class="raff"><option value="">—</option>${DATA.affs.filter((a) => a.status === 'approved').map((a) => `<option value="${esc(a.user_id)}" ${a.user_id === r.affiliate_id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></td>
-        <td>${fmt(r.visitors)}</td><td>${fmt(r.buy_clicks)}</td><td>${fmt(r.leads)}</td><td>${fmt(r.sales)}</td><td title="فعّالين · بالتجربة">${fmt(r.subs_active)}${r.subs_trial ? ' <span class="small">+' + fmt(r.subs_trial) + ' تجربة</span>' : ''}</td><td>$${rev.toFixed(0)}</td><td>$${((rev * r.commission_pct) / 100).toFixed(0)} (${esc(+r.commission_pct)}%)${r.monthly_cents ? ' <span class="small">· شهرياً $' + ((r.monthly_cents * r.commission_pct) / 10000).toFixed(2) + '</span>' : ''} <button class="link pct" title="تعديل النسبة">✏️</button></td>
-        <td><button class="link disc" title="${r.discount === false ? 'زوار الرابط يشوفون السعر الكامل. اضغط عشان تشغّل الخصم' : 'زوار الرابط يشترون بالخصم. اضغط عشان تشيله'}">${r.discount === false ? '❌ بدون خصم' : '✅ شغّال'}</button></td>
+        <td>${fmt(r.visitors)}</td><td>${fmt(r.buy_clicks)}</td><td>${fmt(r.leads)}</td><td>${fmt(r.sales)}</td><td title="فعّالين · بالتجربة">${fmt(r.subs_active)}${r.subs_trial ? ' <span class="small">+' + fmt(r.subs_trial) + ' تجربة</span>' : ''}</td><td>$${rev.toFixed(0)}</td><td>$${(Number(r.commission_cents || 0) / 100).toFixed(0)} <span class="small">(${esc(comLabel(r))})</span> <button class="link cfg" title="إعدادات الكود">⚙️</button></td>
+        <td><button class="link cfg" title="إعدادات الكود">${r.discount === false ? '❌ بدون خصم' : '✅ ' + esc(r.gumroad_code || 'TOON15')} · 🎬 ${fmt(r.free_videos ?? 3)}${r.auto_attach === false ? '' : ' · ⚡'} · 👤${fmt(r.uses)}${r.max_total ? '/' + fmt(r.max_total) : ''}${r.is_promo ? ' · 🎁 عرض' : ''}</button></td>
         <td>${r.visitors ? ((r.sales / r.visitors) * 100).toFixed(1) + '%' : '—'}</td><td><button class="link toggle">${r.active ? 'إيقاف' : 'تفعيل'}</button> · <button class="link del">حذف</button></td></tr>`;
       }).join('');
   }
@@ -286,6 +361,7 @@
     if (!r) return;
     const where = 'ref_links?code=eq.' + encodeURIComponent(code);
     try {
+      if (b.classList.contains('cfg')) { openCfg(r); return; }
       if (b.classList.contains('toggle')) {
         await api(where, { method: 'PATCH', body: JSON.stringify({ active: !r.active }) }); load();
       } else if (b.classList.contains('disc')) {
@@ -350,7 +426,7 @@
 
   // ------------------------------------------------------------ cloud: earnings, payouts, users (rpc admin_* refuse non-admins)
   const money = (c) => '$' + (Number(c || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
-  const KIND = { commission: 'بعمولة', no_commission: 'بدون عمولة' };
+  const KIND = { commission: 'بنسبة', fixed: 'بمبلغ ثابت', no_commission: 'بدون عمولة' };
   let CLOUD = { earn: [], users: [], pays: [] };
   async function loadCloud() {
     try { renderOverview(await api('rpc/admin_overview', { method: 'POST', body: '{}' })); } catch (e) { $('cloudKpis').textContent = e.message; }
@@ -381,7 +457,7 @@
     $('earn').innerHTML = '<tr><th>المسوّق</th><th>النوع</th><th>النسبة</th><th>مبيعات</th><th>الدخل</th><th>عمولته</th><th>دفعت له</th><th>الباقي</th><th>حسابات سحابية</th><th>مدفوعة</th></tr>' +
       rows.map((r) => `<tr data-code="${esc(r.ref)}"><td>${esc(r.ref ? r.name + ' (' + r.ref + ')' : 'بدون مسوّق')}</td>
         <td>${r.ref ? `<select class="kind">${Object.entries(KIND).map(([v, t]) => `<option value="${v}" ${v === r.kind ? 'selected' : ''}>${t}</option>`).join('')}</select>` : '—'}</td>
-        <td>${r.ref && r.kind === 'commission' ? esc(+r.pct) + '%' : '—'}</td><td>${fmt(r.sales)}</td><td>${money(r.gross_cents)}</td><td>${money(r.commission_cents)}</td><td>${money(r.paid_cents)}</td>
+        <td>${r.ref ? esc(comLabel(r)) : '—'}</td><td>${fmt(r.sales)}</td><td>${money(r.gross_cents)}</td><td>${money(r.commission_cents)}</td><td>${money(r.paid_cents)}</td>
         <td><b>${money(r.balance_cents)}</b></td><td>${fmt(r.accounts)}</td><td>${fmt(r.paid_accounts)}</td></tr>`).join('');
     $('payRef').innerHTML = CLOUD.earn.filter((r) => r.ref).map((r) => `<option value="${esc(r.ref)}">${esc(r.name + ' (' + r.ref + ')')} · باقي ${money(r.balance_cents)}</option>`).join('');
     const pf = $('payForm'); if (!pf.paid_at.value) pf.paid_at.value = new Date().toISOString().slice(0, 10);

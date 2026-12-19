@@ -48,3 +48,13 @@ td a { color: var(--b); }
 .chk { display: flex; gap: 8px; align-items: flex-start; font-weight: 500; }
 .chk input { width: 18px; height: 18px; margin-top: 4px; }
 .btn.danger { background: #e03131; color: #fff; }
+
+.code-dlg{max-width:440px;width:92vw;color:var(--ink);background:var(--card);border:3px solid var(--line);border-radius:18px;padding:18px}
+.code-dlg::backdrop{background:rgba(0,0,0,.45)}
+.code-dlg label{display:block;margin:10px 0}
+.code-dlg label input:not([type=checkbox]),.code-dlg label select{display:block;width:100%;margin-top:4px}
+.code-dlg .chk input{margin-inline-end:6px}
+
+.mfa-qr{text-align:center}
+.mfa-qr img{width:200px;height:200px;background:#fff;border-radius:12px;padding:8px}
+.mfa-qr code{word-break:break-all}

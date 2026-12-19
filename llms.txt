@@ -1,9 +1,10 @@
 # حكاية تون (Hikaya Toon)
 
-> حكاية تون أداة (مهارة) لوكلاء الذكاء الاصطناعي تصنع مسلسلات كرتون عربية قصيرة لإنستقرام وتيك توك ويوتيوب شورتس. Hikaya Toon is a skill for AI coding agents that produces complete Arabic cartoon series episodes for Instagram Reels, TikTok and YouTube Shorts.
+> حكاية تون خدمة في المتصفح (hikaya.yusefai.com) تتصل بوكلاء الذكاء الاصطناعي عن طريق MCP وتصنع مسلسلات كرتون عربية قصيرة لإنستقرام وتيك توك ويوتيوب شورتس. Hikaya Toon is a browser-based service (hikaya.yusefai.com), connected to AI agents over MCP, that produces complete Arabic cartoon series episodes for Instagram Reels, TikTok and YouTube Shorts.
 
 - الموقع: https://laitarx.github.io/hikaya-toon/
-- الشراء: https://374397930834.gumroad.com/l/hikaya-toon (دفعة وحدة)
+- التطبيق: https://hikaya.yusefai.com/ (أول فيديو مجاني)
+- الشراء: https://374397930834.gumroad.com/l/hikaya-toon (دفعة وحدة، استخدام لا محدود)
 - المطوّر: يوسف — yusefai855@gmail.com
 - مثال حي: حساب إنستقرام @ghanim.1riyal (مسلسل "مليونير بـ30 يوم")
 
@@ -11,22 +12,22 @@
 - تكتب فكرة المسلسل وقصة 30 حلقة واسم الحساب والبايو.
 - تكتب السكربت باللهجة الخليجية أو أي لهجة، وتطلّع الصوت من ElevenLabs مع توقيت كل كلمة.
 - ترسم الحلقة كاملة بالكود: شخصيات خليجية (ثوب، شماغ، عباية) ثابتة الشكل بين الحلقات، قرية وسوق وبيوت، عدّادات حيّة (اليوم 1/30، الرصيد)، كروت تعليقات، كابشن عربي كلمة كلمة من اليمين لليسار، ومؤثرات صوتية.
-- ترندر فيديو MP4 بدقة 1080x1920 (9:16). حلقة 70 ثانية تترندر في حوالي 25 ثانية.
+- ترندر فيديو MP4 بدقة 1080x1920 (9:16). الفيديو ينصنع في متصفح المستخدم نفسه.
 - تقرأ تعليقات الجمهور كل يوم وتختار التعليق المنطقي اللي عليه قبول وتبني عليه الحلقة الجاية.
 - فيها 6 محركات رسم، خطة نمو وربح، و13 مهارة إنستقرام.
 
 ## المتطلبات
-- ويندوز + وكيل ذكاء اصطناعي: Claude Code أو Codex أو Cursor أو Antigravity.
-- Node.js و Python و FFmpeg (مجانية، وسكربت التثبيت يركّبها).
+- متصفح Chrome أو Edge على الكمبيوتر، بدون تثبيت.
+- اختياري: وكيل ذكاء اصطناعي يدعم MCP (Claude أو ChatGPT أو Cursor أو Codex).
 - حساب ElevenLabs للصوت. تكلفة الحلقة تقريباً 900 حرف من رصيد الصوت لحلقة دقيقة.
 
 ## مع الشراء
 - تحديثات مجانية مستمرة، ومكالمتين استشارة مجاناً، ودورات للمشترين مستقبلاً.
-- الفيديوهات ملك المشتري ويقدر يربح منها. الأداة نفسها للاستخدام الشخصي وممنوع إعادة بيعها.
+- الفيديوهات ملك المشتري ويقدر يربح منها. الحساب للاستخدام الشخصي وممنوع بيعه أو مشاركته.
 - ما في ضمان لمشاهدات أو متابعين أو دخل.
 
 ## English summary
-Hikaya Toon writes the script, generates the voice with ElevenLabs, draws every frame in code (consistent characters, sets, live counters, right-to-left Arabic captions, sound effects) and renders a 1080x1920 MP4. Windows + any AI coding agent. One-time payment with free updates and two free consulting calls. Not affiliated with Anthropic, OpenAI, ElevenLabs or Meta.
+Hikaya Toon writes the script, generates the voice with ElevenLabs, draws every frame in code (consistent characters, sets, live counters, right-to-left Arabic captions, sound effects) and renders a 1080x1920 MP4. Runs in Chrome or Edge with nothing to install; any MCP agent can drive it. Free first video, then a one-time payment for unlimited use with free updates and two free consulting calls. Not affiliated with Anthropic, OpenAI, ElevenLabs or Meta.
 
 ## Video types Hikaya Toon makes (each has an original sample clip on the page, `?type=<key>`)
 - challenge: 30-day challenge series where the audience's top comment decides each episode.

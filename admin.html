@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>لوحة التحكم</title>
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="admin.css?v=3">
+<link rel="stylesheet" href="admin.css?v=5">
 </head>
 <body>
 
@@ -26,6 +26,18 @@
 </section>
 
 <section id="reset" class="center" hidden></section>
+
+<section id="mfa" class="center" hidden>
+  <form id="mfaForm" class="card login">
+    <h1>التحقق بخطوتين</h1>
+    <p class="small" id="mfaText">اكتب الرمز اللي من 6 أرقام من تطبيق المصادقة في جوالك.</p>
+    <div id="mfaQr" class="mfa-qr" hidden><img id="mfaImg" alt="رمز QR للربط"><p class="small">ما تقدر تصوّر؟ اكتب هذا المفتاح في التطبيق: <code id="mfaSecret" dir="ltr"></code></p></div>
+    <label>الرمز<input name="code" inputmode="numeric" autocomplete="one-time-code" dir="ltr" required pattern="[0-9]{6}" maxlength="6"></label>
+    <button class="btn" type="submit">تأكيد</button>
+    <button class="link" type="button" id="mfaCancel">إلغاء</button>
+    <p class="err" id="mfaMsg" role="alert"></p>
+  </form>
+</section>
 
 <section id="unlock" class="center" hidden>
   <form id="unlockForm" class="card login">
@@ -54,6 +66,7 @@
       <button class="btn ghost" id="reload" type="button">تحديث</button>
       <button class="btn ghost" id="devBtn" type="button">📌 تذكّر هذا الجهاز</button>
       <button class="btn ghost" id="pwBtn" type="button">🔑 كلمة المرور</button>
+      <button class="btn ghost" id="mfaBtn" type="button">🛡️ التحقق بخطوتين</button>
       <button class="btn ghost" id="logout" type="button">خروج</button>
     </div>
   </header>
@@ -129,7 +142,7 @@
 
     <section class="card">
       <h2>روابط الدعوة (المشاهير والمسوقين)</h2>
-      <p class="small">نوع المسوّق: <select id="kindFilter"><option value="all">الكل</option><option value="commission">بعمولة</option><option value="no_commission">بدون عمولة</option></select> · كل من يسجّل بكود مسوّق ياخذ الخصم و3 فيديوهات مجاناً.</p>
+      <p class="small">نوع المسوّق: <select id="kindFilter"><option value="all">الكل</option><option value="commission">بنسبة</option><option value="fixed">بمبلغ ثابت</option><option value="no_commission">بدون عمولة</option></select> · مزايا كل كود (الفيديوهات المجانية، الخصم، العمولة) تحددها من زر ⚙️ في جدول الروابط.</p>
       <form id="refForm" class="row wrap-row">
         <input name="name" placeholder="اسم المسوّق" required>
         <input name="code" placeholder="الكود (حروف إنجليزية)" dir="ltr" required pattern="[a-z0-9_-]{2,32}">
@@ -157,6 +170,27 @@
       <h2>الأقسام اللي شافوها وأسئلة FAQ</h2>
       <div class="grid2"><div id="sections" class="bars"></div><div id="faqs" class="bars"></div></div>
     </section>
+  <dialog id="codeDlg" class="card code-dlg">
+    <form id="codeForm" method="dialog">
+      <h3>إعدادات الكود <span id="cdCode" dir="ltr"></span></h3>
+      <label>نوع المسوّق
+        <select name="kind"><option value="commission">بعمولة (نسبة من كل بيعة)</option><option value="fixed">بعمولة (مبلغ ثابت لكل بيعة)</option><option value="no_commission">بدون عمولة</option></select></label>
+      <label data-for="commission">النسبة % <input name="pct" type="number" min="0" max="100" step="0.5"></label>
+      <label data-for="fixed">المبلغ لكل بيعة $ <input name="fixed" type="number" min="0" max="1000" step="0.01"></label>
+      <label class="chk"><input name="promo" type="checkbox"> كود عرض خاص: يقدر يستخدمه أي أحد، حتى لو عنده كود مسوّق (ما يغيّر المسوّق حقه، ويضيف الفيديوهات فوق رصيده)</label>
+      <p class="small" data-for="nopromo">كود مسوّق: كل شخص ياخذ كود مسوّق واحد بس طول عمره، وما يقدر يضيف كود مسوّق ثاني.</p>
+      <label>فيديوهات مجانية لكل استخدام <input name="free" type="number" min="0" max="50" step="1"></label>
+      <label>عدد مرات الاستخدام للشخص الواحد <input name="perUser" type="number" min="1" max="100" step="1"></label>
+      <label>عدد مرات الاستخدام الكلي (فاضي = بلا حد) <input name="total" type="number" min="1" max="1000000" step="1"></label>
+      <p class="small" id="cdUses"></p>
+      <label class="chk"><input name="discount" type="checkbox"> خصم عند الشراء</label>
+      <label data-for="discount">كود الخصم في Gumroad <input name="gcode" dir="ltr" placeholder="TOON15"></label>
+      <p class="small" data-for="discount">لازم يكون الكود موجود في Gumroad بنفس الاسم. لو تركته فاضي يستخدم TOON15.</p>
+      <label class="chk"><input name="auto" type="checkbox"> يتفعّل الكود تلقائياً لما يفتح الرابط شخص عنده حساب مجاني بدون كود (الخصم والعمولة بس، بدون فيديوهات زيادة)</label>
+      <p class="err" id="cdMsg"></p>
+      <div class="row"><button class="btn" type="submit">احفظ</button> <button class="btn ghost" type="button" id="cdCancel">إلغاء</button></div>
+    </form>
+  </dialog>
   </main>
 </div>
 
@@ -166,6 +200,6 @@
 <script src="account.js?v=1"></script>
 <script src="recover.js?v=1"></script>
 <script src="remember.js?v=1"></script>
-<script src="admin.js?v=13"></script>
+<script src="admin.js?v=15"></script>
 </body>
 </html>
