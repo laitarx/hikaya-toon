@@ -510,7 +510,7 @@
     if (!/^[a-z0-9_-]{2,32}$/.test(code)) { $('refMsg').textContent = 'الكود حروف إنجليزية صغيرة وأرقام فقط'; return; }
     try {
       await api('ref_links', { method: 'POST', body: JSON.stringify({ code, name: f.name.value.trim(), contact: f.contact.value.trim() || null, commission_pct: +f.pct.value || 0, default_type: f.type.value || null }) });
-      f.reset(); f.pct.value = 20; await load();
+      f.reset(); f.pct.value = 30; await load();
       const nr = (DATA.refs || []).find((x) => x.code === code); if (nr) { go('settings'); openCfg(nr); }
     } catch (err) { $('refMsg').textContent = /duplicate/i.test(err.message) ? 'الكود مستخدم' : err.message; }
   });
