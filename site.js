@@ -117,7 +117,7 @@
   if (ref) rpc('ref_info', { p_code: ref }).then((r) => {
     const row = Array.isArray(r) ? r[0] : r; if (!row) return;
     if (row.discount === false && sale) { sale = null; renderPrices(); }
-    const t = row.default_type; if (!typeFromLink && t && TYPES.some((x) => x.key === t)) applyType(t, 'ref');
+    const t = ({ 'rise-ai': 'rise', weird3d: 'weird', hikaya: 'challenge' })[row.default_type] || row.default_type; if (!typeFromLink && t && TYPES.some((x) => x.key === t)) applyType(t, 'ref');
   }).catch(() => {});
 
   // ------------------------------------------------------------ buy -> lead form -> Gumroad

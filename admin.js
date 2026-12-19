@@ -310,7 +310,11 @@
   });
 
   const TYPES = window.HK_TYPES || [];
-  $('refType').innerHTML = TYPES.map((t) => `<option value="${t.key}">${esc(t.icon + ' ' + t.name)}</option>`).join('');
+  // types of the cloud app (hikaya-cloud/lib/templates.js): the invite link opens «فيديو جديد» on this type
+  const APP_TYPES = [{"key":"hikaya","name":"كرتون التحدي والقصص"},{"key":"challenge","name":"تحدي 30 يوم"},{"key":"city","name":"مدينة المتابعين"},{"key":"rise-ai","name":"قصة صعود"},{"key":"weird3d","name":"في هذا العالم (3D)"},{"key":"whatif","name":"لو كنت هناك"},{"key":"science","name":"شروحات علمية"},{"key":"pixel-body","name":"علوم البكسل من داخل الجسم"},{"key":"detective","name":"مين الكذاب؟ لغز المحقق"},{"key":"how-it-works","name":"كيف يشتغل الشي؟"},{"key":"true-story","name":"قصة حقيقية مرسومة"},{"key":"paper","name":"شرح تقني بالورق"},{"key":"brand","name":"إعلان لمشروعك"}];
+  const LEGACY_TYPE = { rise: 'rise-ai', weird: 'weird3d' };
+
+  $('refType').innerHTML = '<option value="">النوع: الافتراضي</option>' + APP_TYPES.map((t) => `<option value="${t.key}">${esc(t.name)}</option>`).join('');
   const siteBase = (/^https:\/\//.test(S.siteUrl || '') ? S.siteUrl : 'https://laitarx.github.io/hikaya-toon/').replace(/\/?$/, '/');
   const inviteBase = (/^https:\/\//.test(S.appUrl || '') ? S.appUrl : siteBase).replace(/\/?$/, '/');
   const comLabel = (r) => r.kind === 'no_commission' ? 'بدون عمولة' : r.kind === 'fixed' ? '$' + (Number(r.commission_fixed_cents || 0) / 100) + ' لكل بيعة' : +(r.commission_pct ?? r.pct) + '%';
@@ -347,7 +351,7 @@
       DATA.refs.map((r) => {
         const rev = (r.revenue_cents || 0) / 100; const link = inviteBase + '?ref=' + r.code;
         return `<tr class="${r.active ? '' : 'muted'}" data-code="${esc(r.code)}"><td>${esc(r.name)}</td><td dir="ltr"><button class="link copy" data-link="${esc(link)}">${esc(link.replace(/^https?:\/\//, ''))} 📋</button></td>
-        <td><select class="rtype"><option value="">تحدي (افتراضي)</option>${TYPES.map((t) => `<option value="${t.key}" ${t.key === r.default_type ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td>
+        <td><select class="rtype" title="النوع اللي يفتح للعميل في «فيديو جديد»"><option value="">الافتراضي</option>${APP_TYPES.map((t) => `<option value="${t.key}" ${t.key === (LEGACY_TYPE[r.default_type] || r.default_type) ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select></td>
         <td><select class="raff"><option value="">—</option>${DATA.affs.filter((a) => a.status === 'approved').map((a) => `<option value="${esc(a.user_id)}" ${a.user_id === r.affiliate_id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></td>
         <td>${fmt(r.visitors)}</td><td>${fmt(r.buy_clicks)}</td><td>${fmt(r.leads)}</td><td>${fmt(r.sales)}</td><td title="فعّالين · بالتجربة">${fmt(r.subs_active)}${r.subs_trial ? ' <span class="small">+' + fmt(r.subs_trial) + ' تجربة</span>' : ''}</td><td>$${rev.toFixed(0)}</td><td>$${(Number(r.commission_cents || 0) / 100).toFixed(0)} <span class="small">(${esc(comLabel(r))})</span> <button class="link cfg" title="إعدادات الكود">⚙️</button></td>
         <td><button class="link cfg" title="إعدادات الكود">${r.discount === false ? '❌ بدون خصم' : '✅ ' + esc(r.gumroad_code || 'TOON15')} · 🎬 ${fmt(r.free_videos ?? 3)}${r.auto_attach === false ? '' : ' · ⚡'} · 👤${fmt(r.uses)}${r.max_total ? '/' + fmt(r.max_total) : ''}${r.is_promo ? ' · 🎁 عرض' : ''}</button></td>
