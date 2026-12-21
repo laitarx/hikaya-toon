@@ -143,7 +143,7 @@
         </section>
         <section class="card">
           <div class="card-h"><h2>كل الأكواد والروابط</h2>
-            <label class="inline">النوع <select id="kindFilter"><option value="all">الكل</option><option value="commission">بنسبة</option><option value="fixed">بمبلغ ثابت</option><option value="no_commission">بدون عمولة</option></select></label></div>
+            <label class="inline">النوع <select id="kindFilter"><option value="all">الكل</option><option value="commission">بنسبة</option><option value="fixed">بمبلغ ثابت</option><option value="no_commission">بدون عمولة</option><option value="views">بالمشاهدات</option></select></label></div>
           <div class="table-wrap"><table id="refs"></table></div>
         </section>
         <section class="card">
@@ -160,7 +160,7 @@
           <p class="small">لكل كود تحدد: هل المسوّق <b>بعمولة نسبة</b> أو <b>بمبلغ ثابت</b> لكل بيعة أو <b>بدون عمولة</b>، وكم فيديو مجاني ياخذ العميل، وهل فيه خصم وكود Gumroad حقه، وهل الكود يتفعّل تلقائياً، وهل هو كود عرض للكل، وكم مرة ينستخدم للشخص وبالكامل. اضغط «عدّل» على أي كود.</p>
           <div class="row wrap-row">
             <input id="cfgSearch" placeholder="بحث بالكود أو الاسم" dir="auto">
-            <select id="cfgKind"><option value="all">كل الأنواع</option><option value="commission">بعمولة نسبة</option><option value="fixed">بمبلغ ثابت</option><option value="no_commission">بدون عمولة</option><option value="promo">أكواد العروض</option></select>
+            <select id="cfgKind"><option value="all">كل الأنواع</option><option value="commission">بعمولة نسبة</option><option value="fixed">بمبلغ ثابت</option><option value="no_commission">بدون عمولة</option><option value="views">بالمشاهدات</option><option value="promo">أكواد العروض</option></select>
             <button class="btn ghost" type="button" data-goto="codes">＋ كود جديد</button>
           </div>
         </section>
@@ -178,7 +178,8 @@
           <h2>سجّل دفعة لمسوّق</h2>
           <form id="payForm" class="row wrap-row">
             <select name="ref" id="payRef" required></select>
-            <input name="amount" type="number" min="0.01" step="0.01" placeholder="المبلغ $" required>
+            <input name="amount" type="number" min="0.01" step="0.01" placeholder="المبلغ" required>
+            <select name="currency"><option value="USD">$ دولار (عمولات المبيعات)</option><option value="SAR">ريال (عروض المشاهدات)</option></select>
             <input name="paid_at" type="date" required>
             <input name="method" placeholder="الطريقة (تحويل، PayPal…)" maxlength="60">
             <input name="note" placeholder="ملاحظة" maxlength="300">
@@ -258,8 +259,18 @@
     <form id="codeForm" method="dialog">
       <h3>إعدادات الكود <span id="cdCode" dir="ltr"></span></h3>
       <label>نوع المسوّق
-        <select name="kind"><option value="commission">بعمولة (نسبة من كل بيعة)</option><option value="fixed">بعمولة (مبلغ ثابت لكل بيعة)</option><option value="no_commission">بدون عمولة</option></select></label>
+        <select name="kind"><option value="commission">بعمولة (نسبة من كل بيعة)</option><option value="fixed">بعمولة (مبلغ ثابت لكل بيعة)</option><option value="no_commission">بدون عمولة</option><option value="views">بالمشاهدات (مبلغ لكل 1000 مشاهدة)</option></select></label>
       <label data-for="commission">النسبة % <input name="pct" type="number" min="0" max="100" step="0.5"></label>
+      <label data-for="commission">العمولة لمدة كم شهر من بداية الاتفاق؟ (فاضي = دائماً) <input name="dmonths" type="number" min="1" max="120" step="1"></label>
+      <label data-for="commission">وصول المسوّق نفسه: لامحدود لمدة (أشهر، 0 = بدون) <input name="cacc" type="number" min="0" max="60" step="1"></label>
+      <label data-for="views">ريال لكل 1000 مشاهدة <input name="rate" type="number" min="0" max="10000" step="0.01"></label>
+      <label data-for="views">الحد الأعلى (ريال) <input name="cap" type="number" min="0" max="1000000" step="1"></label>
+      <label data-for="views">يزيد الحد مع كل بيعة من كوده (ريال، 0 = ثابت) <input name="step" type="number" min="0" max="100000" step="1"></label>
+      <label data-for="views">مجموع المشاهدات اللي جابها (تحدّثه أنت) <input name="views" type="number" min="0" max="100000000000" step="1"></label>
+      <label data-for="views">وصول المسوّق نفسه: عدد الفيديوهات <input name="vacc" type="number" min="0" max="100" step="1"></label>
+      <label>بداية الاتفاق <input name="dstart" type="date"></label>
+      <label class="chk"><input name="choose" type="checkbox"> خلّ المسوّق يختار مرة وحدة بين عرض المشاهدات وعرض العمولة (من صفحة المسوّق)</label>
+      <div class="deal-box"><p class="small" id="cdDeal"></p><button class="btn ghost sm" type="button" id="cdGrant">🎁 أعط المسوّق وصوله الحين</button></div>
       <label data-for="fixed">المبلغ لكل بيعة $ <input name="fixed" type="number" min="0" max="1000" step="0.01"></label>
       <label class="chk"><input name="promo" type="checkbox"> كود عرض خاص: يقدر يستخدمه أي أحد، حتى لو عنده كود مسوّق (ما يغيّر المسوّق حقه، ويضيف الفيديوهات فوق رصيده)</label>
       <p class="small" data-for="nopromo">كود مسوّق: كل شخص ياخذ كود مسوّق واحد بس طول عمره، وما يقدر يضيف كود مسوّق ثاني.</p>
@@ -286,6 +297,6 @@
 <script src="recover.js?v=1"></script>
 <script src="remember.js?v=1"></script>
 <script src="catalog.js?v=1"></script>
-<script src="admin.js?v=20"></script>
+<script src="admin.js?v=21"></script>
 </body>
 </html>

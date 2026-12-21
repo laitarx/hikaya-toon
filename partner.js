@@ -165,10 +165,37 @@
       const [st, leads, sales, pays] = await Promise.all([rpc('aff_stats', { p_days: days }), rpc('aff_leads', { p_days: days }), rpc('aff_sales', { p_days: days }), rpc('aff_payouts').catch(() => [])]);
       for (const l of leads) { const d = PRIV && l.enc && await HKCrypto.open(l.enc, UID, PRIV); l.email = d ? d.email : '🔒'; l.phone = d ? d.phone : ''; }
       for (const x of sales) { const d = PRIV && x.enc && await HKCrypto.open(x.enc, UID, PRIV); x.email = d ? d.email : ''; }
-      render(st, leads, sales, pays || []); $('live').classList.remove('off'); $('live').textContent = '● مباشر · ' + new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
+      render(st, leads, sales, pays || []); loadDeal(); $('live').classList.remove('off'); $('live').textContent = '● مباشر · ' + new Date().toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' });
     } catch (e) { console.error(e); $('live').classList.add('off'); $('live').textContent = '● متوقف'; }
   }
   $('range').addEventListener('change', load);
+  // the deal of each code: views (SAR per 1000, capped) or commission (% for a period), and the marketer's own access
+  const sar = (h) => (Number(h || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ر.س';
+  const day = (d) => (d ? String(d).slice(0, 10) : '');
+  async function loadDeal() {
+    let deals = []; try { deals = await rpc('aff_deal'); } catch (_) { return; }
+    $('dealCard').hidden = !deals.length;
+    $('deal').innerHTML = deals.map((d) => {
+      const views = `<b>عرض المشاهدات:</b> ${sar(d.rate)} لكل 1000 مشاهدة، والحد ${sar(d.cap)}${d.cap_step ? '، ويزيد ' + sar(d.cap_step) + ' مع كل بيعة من كودك' : ''}. وتاخذ ${d.views_access_videos} فيديو تستخدمها.`;
+      const com = `<b>عرض العمولة:</b> ${+d.pct}% من مبيعات كودك لمدة ${d.deal_months || d.commission_access_months || 3} أشهر، ووصول لامحدود للأداة ${d.commission_access_months} أشهر.`;
+      if (d.options) return `<div class="sec-row"><div><b dir="ltr">${esc(d.code)}</b><span class="small">اختر عرضك (مرة وحدة بس، وما يتغيّر بعدها):</span>
+        <p>${views}</p><p>${com}</p></div><div><button class="btn" type="button" data-pick="views" data-code="${esc(d.code)}">أختار المشاهدات</button> <button class="btn" type="button" data-pick="commission" data-code="${esc(d.code)}">أختار العمولة</button></div></div>`;
+      const body = d.kind === 'views'
+        ? `${views}<br>مشاهداتك المسجّلة: <b>${Number(d.views_count).toLocaleString('en-US')}</b> = ${sar(d.earned_halalas)} · الحد الحالي ${sar(d.cap_halalas)} · مستحق لك <b>${sar(d.owed_halalas)}</b> · وصلك ${sar(d.paid_halalas)}`
+        : d.kind === 'commission' ? `<b>عمولة:</b> ${+d.pct}% من مبيعات كودك${d.deal_end ? ' من ' + day(d.deal_start) + ' إلى ' + day(d.deal_end) : ''}.` : '';
+      return body ? `<div class="sec-row"><div><b dir="ltr">${esc(d.code)}</b><span class="small">${body}</span>${d.access_granted_at ? '<span class="small">✓ وصولك للأداة انعطى ' + day(d.access_granted_at) + '</span>' : ''}</div></div>` : '';
+    }).join('');
+  }
+  $('deal').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-pick]'); if (!b) return;
+    const name = b.dataset.pick === 'views' ? 'عرض المشاهدات' : 'عرض العمولة';
+    if (!confirm('تختار ' + name + '؟ ما تقدر تغيّره بعدين.')) return;
+    $('dealMsg').textContent = '';
+    try { const r = await rpc('aff_choose_deal', { p_code: b.dataset.code, p_kind: b.dataset.pick });
+      $('dealMsg').textContent = r && r.ok ? '✓ تم. ' + (r.videos ? 'انضاف لحسابك في التطبيق ' + r.videos + ' فيديو.' : 'حسابك في التطبيق صار لامحدود إلى ' + day(r.until) + '.') : '✓ تم الاختيار. وصولك للأداة يجهّزه صاحب الأداة' + (r && r.reason === 'no_account' ? ' بعد ما تسجّل دخول في التطبيق بنفس إيميلك.' : '.');
+      loadDeal(); }
+    catch (err) { $('dealMsg').textContent = err.message; }
+  });
   setInterval(() => { if (!document.hidden && !$('app').hidden) load(); }, 30000);
 
   function render(st, leads, sales, pays) {
@@ -185,11 +212,11 @@
     const kindName = () => 'شراء حكاية تون';
     $('sales').innerHTML = '<tr><th>التاريخ</th><th>العميل</th><th>النوع</th><th>المبلغ</th><th>عمولتك</th></tr>' + (sales.map((x) =>
       `<tr class="${x.refunded || x.kind === 'trial' ? 'muted' : ''}"><td>${esc(new Date(x.created_at).toLocaleString('ar'))}</td><td dir="ltr">${esc(x.email || '—')}</td><td>${esc(kindName(x))}</td><td>${money(x.price_cents)}${x.refunded ? ' (مسترجع)' : ''}</td><td>${x.refunded ? '—' : money(x.commission_cents)}</td></tr>`).join('') || '<tr><td colspan="5" class="small">ما فيه مبيعات بهذي الفترة للحين</td></tr>');
-    const due = Number(st.commission_cents || 0), paid = pays.reduce((n, p) => n + Number(p.amount_cents || 0), 0);
+    const due = Number(st.commission_cents || 0), paid = pays.filter((p) => p.currency !== 'SAR').reduce((n, p) => n + Number(p.amount_cents || 0), 0);
     $('payKpis').innerHTML = [['عمولتك المستحقة', money(due), true], ['وصلك', money(paid)], ['الباقي لك', money(Math.max(0, due - paid))]]
       .map(([l, v, big]) => `<div class="kpi ${big ? 'big' : ''}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
     $('payouts').innerHTML = '<tr><th>التاريخ</th><th>الكود</th><th>المبلغ</th><th>الطريقة</th></tr>' + (pays.map((p) =>
-      `<tr><td>${esc(p.paid_at)}</td><td class="code">${esc(p.ref)}</td><td>${money(p.amount_cents)}</td><td>${esc(p.method || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="small">ما فيه دفعات مسجّلة للحين.</td></tr>');
+      `<tr><td>${esc(p.paid_at)}</td><td class="code">${esc(p.ref)}</td><td>${p.currency === 'SAR' ? sar(p.amount_cents) : money(p.amount_cents)}</td><td>${esc(p.method || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="small">ما فيه دفعات مسجّلة للحين.</td></tr>');
     const com = (c) => c.kind === 'fixed' ? money(c.fixed_cents) + ' عن كل بيعة' : c.kind === 'no_commission' ? 'بدون عمولة' : (+c.pct || 0) + '% من كل بيعة';
     const linkOf = (c) => inviteBase + '?ref=' + c.code;
     $('homeLinks').innerHTML = ME.codes.map((c) => `<div class="sec-row"><div><b dir="ltr">${esc(linkOf(c).replace(/^https?:\/\//, ''))}</b><span class="small">${esc(com(c))} · ${fmt(c.free_videos ?? 3)} فيديو مجاني للعميل${c.discount ? ' · خصم على الشراء' : ''}</span></div><button class="btn sm copy" type="button" data-link="${esc(linkOf(c))}">📋 نسخ</button></div>`).join('');

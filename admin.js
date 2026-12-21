@@ -174,7 +174,7 @@
   }
 
   // ------------------------------------------------------------ data
-  let DATA = {};
+  let DATA = {}; let DEALS = {};
   // ---- remember this device (button in the header + the login checkbox)
   function devLabel() { const d = DEV.get(); $('devBtn').textContent = d ? '📌 الجهاز محفوظ · ' + Math.max(1, Math.ceil((d.until - Date.now()) / 864e5)) + ' يوم' : '📌 تذكّر هذا الجهاز'; }
   async function rememberDevice() {
@@ -203,6 +203,7 @@
       api('keyring?select=user_id,pub,updated_at'), api('admins?select=user_id'), api('affiliates?select=*&order=created_at.desc'), api('ref_links?select=code,affiliate_id'),
       api('v_subscriptions?select=subscription_id,ref,status,is_test,last_price_cents,paid_cents,started_at&limit=20000').catch(() => []),
     ]);
+    DEALS = Object.fromEntries((await api('rpc/admin_deals', { method: 'POST', body: '{}' }).catch(() => [])).map((d) => [d.code, d]));
     DATA = { sessions, visitors, leads, sales, refs, events, keyring, adminIds: new Set(admins.map((a) => a.user_id)), affs, refRows, subs: subs.filter((s) => !s.is_test) };
     if (PRIV && !load.secured) { load.secured = true; try { if (await secure()) return load(); } catch (e) { console.error(e); } }
     await decryptAll();
@@ -386,16 +387,37 @@
   $('refType').innerHTML = '<option value="">النوع: الافتراضي</option>' + APP_TYPES.map((t) => `<option value="${t.key}">${esc(t.name)}</option>`).join('');
   const siteBase = (/^https:\/\//.test(S.siteUrl || '') ? S.siteUrl : 'https://laitarx.github.io/hikaya-toon/').replace(/\/?$/, '/');
   const inviteBase = (/^https:\/\//.test(S.appUrl || '') ? S.appUrl : siteBase).replace(/\/?$/, '/');
-  const comLabel = (r) => r.kind === 'no_commission' ? 'بدون عمولة' : r.kind === 'fixed' ? '$' + (Number(r.commission_fixed_cents || 0) / 100) + ' لكل بيعة' : +(r.commission_pct ?? r.pct) + '%';
+  const sar = (h) => (Number(h || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ر.س';
+  const dealLine = (d) => !d ? '' : d.kind === 'views'
+    ? `${fmt(d.views_count)} مشاهدة = ${sar(d.earned_halalas)} · الحد ${sar(d.cap_halalas)} · المستحق ${sar(d.owed_halalas)} · دفعت ${sar(d.paid_halalas)} · الباقي ${sar(Math.max(0, d.owed_halalas - d.paid_halalas))}`
+    : d.deal_end ? 'العمولة تنحسب من ' + d.deal_start + ' إلى ' + String(d.deal_end).slice(0, 10) : 'العمولة بدون مدة';
+  const comLabel = (r) => r.kind === 'views' ? sar((DEALS[r.code] || r).rate) + ' لكل 1000 مشاهدة' : r.kind === 'no_commission' ? 'بدون عمولة' : r.kind === 'fixed' ? '$' + (Number(r.commission_fixed_cents || 0) / 100) + ' لكل بيعة' : +(r.commission_pct ?? r.pct) + '%';
   const cdF = $('codeForm'); let cdCode = null;
   const cdSync = () => { const k = cdF.kind.value; cdF.querySelectorAll('[data-for]').forEach((el) => { const w = el.dataset.for; el.hidden = w === 'discount' ? !cdF.discount.checked : w === 'nopromo' ? cdF.promo.checked : w !== k; }); };
   cdF.kind.addEventListener('change', cdSync); cdF.discount.addEventListener('change', cdSync); cdF.promo.addEventListener('change', cdSync);
   $('cdCancel').addEventListener('click', () => $('codeDlg').close());
+  $('cdGrant').addEventListener('click', async () => {
+    const d = DEALS[cdCode] || {}; const k = cdF.kind.value;
+    const what = k === 'views' ? cdF.vacc.value + ' فيديو' : (k === 'commission' || k === 'fixed') ? 'وصول لامحدود ' + cdF.cacc.value + ' أشهر' : '';
+    if (!what) { $('cdMsg').textContent = 'هذا النوع ما فيه وصول للمسوّق. احفظ نوع المشاهدات أو العمولة أول.'; return; }
+    if (!confirm('تعطي مسوّق الكود ' + cdCode + ' ' + what + '؟ (احفظ التعديلات قبلها لو غيّرت شي)')) return;
+    try { const r = await api('rpc/admin_grant_access', { method: 'POST', body: JSON.stringify({ p_code: cdCode }) }); audit('grant_access', { code: cdCode, r });
+      const why = { no_marketer: 'ما فيه مسوّق مربوط بالكود', no_account: 'المسوّق ما دخل التطبيق ولا مرة، خلّه يسجّل دخول أول', already_bought: 'المسوّق شاري الأداة، عنده وصول لامحدود من قبل', nothing: 'العدد صفر' };
+      $('cdMsg').textContent = r.ok ? '✓ انعطى: ' + (r.videos ? r.videos + ' فيديو' : 'لامحدود إلى ' + String(r.until).slice(0, 10)) : (why[r.reason] || r.reason); load(); }
+    catch (err) { $('cdMsg').textContent = err.message; }
+  });
   function openCfg(r) {
     cdCode = r.code; $('cdCode').textContent = r.code; $('cdMsg').textContent = '';
     cdF.kind.value = r.kind || 'commission'; cdF.pct.value = +r.commission_pct; cdF.fixed.value = Number(r.commission_fixed_cents || 0) / 100;
     cdF.free.value = r.free_videos ?? 3; cdF.discount.checked = r.discount !== false; cdF.gcode.value = r.gumroad_code || ''; cdF.auto.checked = r.auto_attach !== false;
     cdF.promo.checked = !!r.is_promo; cdF.perUser.value = r.max_per_user || 1; cdF.total.value = r.max_total || '';
+    const d = DEALS[r.code] || {};
+    cdF.dmonths.value = d.deal_months || ''; cdF.cacc.value = d.commission_access_months ?? 3; cdF.rate.value = (d.rate ?? 300) / 100; cdF.cap.value = (d.cap ?? 30000) / 100;
+    cdF.step.value = (d.cap_step ?? 0) / 100; cdF.views.value = d.views_count ?? 0; cdF.vacc.value = d.views_access_videos ?? 15; cdF.dstart.value = d.deal_start || new Date().toISOString().slice(0, 10);
+    cdF.choose.checked = Array.isArray(d.options) && d.options.length > 1;
+    const who = r.affiliate_id ? (d.marketer_plan === 'paid' ? 'حساب المسوّق: لامحدود' + (d.marketer_until ? ' إلى ' + String(d.marketer_until).slice(0, 10) : '') : 'حساب المسوّق: ' + fmt(d.marketer_credits ?? 0) + ' فيديو') : 'ما فيه مسوّق مربوط بالكود (اربطه من جدول المسوّقين عشان تعطيه وصول)';
+    $('cdDeal').textContent = [dealLine(d), who, d.access_granted_at ? 'آخر وصول انعطى: ' + String(d.access_granted_at).slice(0, 10) + ' (' + (d.access_note || '') + ')' : 'ما انعطى وصول للحين'].filter(Boolean).join(' · ');
+    $('cdGrant').hidden = !r.affiliate_id;
     $('cdUses').textContent = 'انستخدم ' + fmt(r.uses) + ' مرة من ' + fmt(r.people) + ' شخص' + (r.max_total ? ' · باقي ' + fmt(Math.max(0, r.max_total - (r.uses || 0))) : '') + '.';
     cdSync(); $('codeDlg').showModal();
   }
@@ -409,7 +431,14 @@
     const per = Number(f.perUser.value), tot = f.total.value === '' ? null : Number(f.total.value);
     if (!Number.isInteger(per) || per < 1 || per > 100) { $('cdMsg').textContent = 'الاستخدام للشخص من 1 إلى 100'; return; }
     if (tot !== null && (!Number.isInteger(tot) || tot < 1)) { $('cdMsg').textContent = 'الاستخدام الكلي رقم من 1 وفوق، أو اتركه فاضي'; return; }
-    const body = { kind: f.kind.value, commission_pct: pct, commission_fixed_cents: fixed, free_videos: free, discount: f.discount.checked, gumroad_code: g || null, auto_attach: f.auto.checked, is_promo: f.promo.checked, max_per_user: per, max_total: tot };
+    const n = (v, lo, hi) => { const x = Number(v); return Number.isFinite(x) && x >= lo && x <= hi ? x : NaN; };
+    const dm = f.dmonths.value === '' ? null : n(f.dmonths.value, 1, 120), cacc = n(f.cacc.value, 0, 60), rate = Math.round(n(f.rate.value, 0, 10000) * 100),
+      cap = Math.round(n(f.cap.value, 0, 1000000) * 100), stp = Math.round(n(f.step.value, 0, 100000) * 100), views = n(f.views.value, 0, 1e11), vacc = n(f.vacc.value, 0, 100);
+    if ([dm ?? 1, cacc, rate, cap, stp, views, vacc].some((x) => !Number.isFinite(x)) || !Number.isInteger(views) || !Number.isInteger(vacc) || !Number.isInteger(cacc) || (dm !== null && !Number.isInteger(dm))) { $('cdMsg').textContent = 'شيك أرقام العرض (المدة والمشاهدات والحد)'; return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.dstart.value)) { $('cdMsg').textContent = 'اختر تاريخ بداية الاتفاق'; return; }
+    const deal = { deal_months: dm, commission_access_months: cacc, views_rate_halalas: rate, views_cap_halalas: cap, views_cap_step_halalas: stp, views_count: views,
+      views_access_videos: vacc, deal_start: f.dstart.value, deal_options: f.choose.checked ? ['views', 'commission'] : null };
+    const body = { ...deal, kind: f.kind.value, commission_pct: pct, commission_fixed_cents: fixed, free_videos: free, discount: f.discount.checked, gumroad_code: g || null, auto_attach: f.auto.checked, is_promo: f.promo.checked, max_per_user: per, max_total: tot };
     try {
       await api('ref_links?code=eq.' + encodeURIComponent(cdCode), { method: 'PATCH', body: JSON.stringify(body) });
       $('codeDlg').close(); load();
@@ -424,6 +453,7 @@
       <div class="tile-h"><div class="tile-ic">${r.is_promo ? '🎁' : r.kind === 'no_commission' ? '🎟️' : '💰'}</div><div><b dir="ltr">${esc(r.code)}</b><span class="small">${esc(r.name || '')}${r.active ? '' : ' · موقوف'}</span></div></div>
       <div class="kv"><span>المسوّق</span><b>${esc(KIND[r.kind] || 'بنسبة')}</b><span>العمولة</span><b>${esc(r.kind === 'no_commission' ? '—' : comLabel(r))}</b>
         <span>فيديوهات مجانية</span><b>${fmt(r.free_videos ?? 3)} لكل استخدام</b><span>الخصم</span><b>${r.discount ? 'نعم · ' + esc(r.gumroad_code || 'TOON15') : 'لا'}</b>
+        ${r.kind === 'views' && DEALS[r.code] ? `<span>المشاهدات</span><b>${esc(dealLine(DEALS[r.code]))}</b>` : DEALS[r.code]?.deal_end ? `<span>مدة العمولة</span><b>إلى ${esc(String(DEALS[r.code].deal_end).slice(0, 10))}</b>` : ''}${DEALS[r.code]?.options ? '<span>العرض</span><b>المسوّق لسه ما اختار</b>' : ''}
         <span>الاستخدام</span><b>${fmt(r.max_per_user || 1)} للشخص · ${r.max_total ? fmt(r.max_total) + ' بالكامل' : 'بلا حد'}</b><span>انستخدم</span><b>${fmt(r.uses)} مرة · ${fmt(r.people)} شخص</b></div>
       <div class="chips">${yes(r.auto_attach !== false, 'يتفعّل تلقائياً')}${yes(r.is_promo, 'كود عرض للكل')}</div>
       <div class="tile-f"><span>${fmt(r.sales)} مبيعات · ${money(r.commission_cents)} عمولة</span><button class="btn sm cfg" type="button">⚙️ عدّل</button></div></div>`).join('')
@@ -517,7 +547,7 @@
 
   // ------------------------------------------------------------ cloud: earnings, payouts, users (rpc admin_* refuse non-admins)
   const money = (c) => '$' + (Number(c || 0) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
-  const KIND = { commission: 'بنسبة', fixed: 'بمبلغ ثابت', no_commission: 'بدون عمولة' };
+  const KIND = { commission: 'بنسبة', fixed: 'بمبلغ ثابت', no_commission: 'بدون عمولة', views: 'بالمشاهدات' };
   let CLOUD = { earn: [], users: [], pays: [] };
   async function loadCloud() {
     try { renderOverview(await api('rpc/admin_overview', { method: 'POST', body: '{}' })); } catch (e) { $('cloudKpis').textContent = e.message; }
@@ -553,7 +583,7 @@
         <td><b>${money(r.balance_cents)}</b></td><td>${fmt(r.accounts)}</td><td>${fmt(r.paid_accounts)}</td></tr>`).join('');
     $('payRef').innerHTML = CLOUD.earn.filter((r) => r.ref).map((r) => `<option value="${esc(r.ref)}">${esc(r.name + ' (' + r.ref + ')')} · باقي ${money(r.balance_cents)}</option>`).join('');
     const pf = $('payForm'); if (!pf.paid_at.value) pf.paid_at.value = new Date().toISOString().slice(0, 10);
-    $('payouts').innerHTML = CLOUD.pays.length ? '<tr><th>المسوّق</th><th>المبلغ</th><th>التاريخ</th><th>الطريقة</th><th>ملاحظة</th><th></th></tr>' + CLOUD.pays.map((p) => `<tr data-id="${esc(p.id)}"><td>${esc(p.ref)}</td><td>${money(p.amount_cents)}</td><td>${esc(p.paid_at.slice(0, 10))}</td><td>${esc(p.method || '')}</td><td>${esc(p.note || '')}</td><td><button class="link delpay">حذف</button></td></tr>`).join('') : '';
+    $('payouts').innerHTML = CLOUD.pays.length ? '<tr><th>المسوّق</th><th>المبلغ</th><th>التاريخ</th><th>الطريقة</th><th>ملاحظة</th><th></th></tr>' + CLOUD.pays.map((p) => `<tr data-id="${esc(p.id)}"><td>${esc(p.ref)}</td><td>${p.currency === 'SAR' ? sar(p.amount_cents) : money(p.amount_cents)}</td><td>${esc(p.paid_at.slice(0, 10))}</td><td>${esc(p.method || '')}</td><td>${esc(p.note || '')}</td><td><button class="link delpay">حذف</button></td></tr>`).join('') : '';
   }
   $('kindFilter').addEventListener('change', renderEarn);
   $('earn').addEventListener('change', async (e) => {
@@ -564,7 +594,7 @@
     e.preventDefault(); const f = e.target; $('payMsg').textContent = '';
     const cents = Math.round(Number(f.amount.value) * 100); if (!(cents > 0)) { $('payMsg').textContent = 'اكتب المبلغ'; return; }
     try {
-      await api('payouts', { method: 'POST', body: JSON.stringify({ ref: f.ref.value, amount_cents: cents, paid_at: f.paid_at.value, method: f.method.value.trim() || null, note: f.note.value.trim() || null }) }); audit('payout_add', { ref: f.ref.value, cents });
+      await api('payouts', { method: 'POST', body: JSON.stringify({ ref: f.ref.value, amount_cents: cents, currency: f.currency.value, paid_at: f.paid_at.value, method: f.method.value.trim() || null, note: f.note.value.trim() || null }) }); audit('payout_add', { ref: f.ref.value, cents });
       f.amount.value = ''; f.note.value = ''; await loadCloud();
     } catch (err) { $('payMsg').textContent = err.message; }
   });
