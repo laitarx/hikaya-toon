@@ -255,6 +255,18 @@
         </section>
         <section class="card" id="pwPanel" hidden></section>
       </div>
+  <dialog id="giveDlg" class="card code-dlg">
+    <form id="giveForm" method="dialog">
+      <h3>🎁 وصول ببلاش</h3>
+      <p class="small" id="gvWho"></p>
+      <div class="give-row"><input name="videos" type="number" min="1" max="100" step="1" value="15" aria-label="عدد الفيديوهات"><button class="btn" type="button" data-act="videos">أضف فيديوهات</button></div>
+      <div class="give-row"><input name="months" type="number" min="1" max="60" step="1" value="3" aria-label="عدد الأشهر"><button class="btn" type="button" data-act="months">لامحدود لمدة (أشهر)</button></div>
+      <div class="give-row"><button class="btn ghost" type="button" data-act="forever">لامحدود دائماً</button> <button class="btn ghost" type="button" data-act="remove">رجّعه مجاني</button></div>
+      <p class="small">الوصول اللي بمدة يرجع مجاني لحاله لما تخلص. اللي شاري الأداة ما يتأثر.</p>
+      <p class="err" id="gvMsg"></p>
+      <div class="row"><button class="btn ghost" type="button" id="gvClose">سكّر</button></div>
+    </form>
+  </dialog>
   <dialog id="codeDlg" class="card code-dlg">
     <form id="codeForm" method="dialog">
       <h3>إعدادات الكود <span id="cdCode" dir="ltr"></span></h3>
@@ -297,6 +309,6 @@
 <script src="recover.js?v=1"></script>
 <script src="remember.js?v=1"></script>
 <script src="catalog.js?v=1"></script>
-<script src="admin.js?v=21"></script>
+<script src="admin.js?v=22"></script>
 </body>
 </html>

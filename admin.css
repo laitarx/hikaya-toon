@@ -60,3 +60,4 @@ td a { color: var(--b); }
 .mfa-qr code{word-break:break-all}
 
 .deal-box{border:2px dashed var(--line);border-radius:12px;padding:8px 10px;margin:10px 0}
+.give-row{display:flex;gap:8px;align-items:center;margin:10px 0}.give-row input{width:80px}

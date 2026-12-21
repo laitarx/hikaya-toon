@@ -512,11 +512,12 @@
       const codes = DATA.refRows.filter((r) => r.affiliate_id === a.user_id).map((r) => r.code).join('، ') || '—';
       const hasKey = DATA.keyring.some((k) => k.user_id === a.user_id);
       return `<tr data-uid="${esc(a.user_id)}" class="${a.status === 'rejected' ? 'muted' : ''}"><td>${esc(a.name)}</td><td dir="ltr">${esc(a.email)}</td><td>${esc(a.contact || '')}</td><td dir="ltr">${esc(a.requested_code || '—')}</td><td><span class="tag ${a.status === 'approved' ? 'bought' : a.status === 'pending' ? 'warm' : 'hot'}">${esc(st[a.status])}</span></td>
-        <td dir="ltr">${esc(codes)}</td><td>${hasKey ? '✅' : 'ما دخل للحين'}</td><td>${a.status !== 'approved' ? '<button class="link aok">موافقة</button>' : ''}${a.status !== 'rejected' ? ' · <button class="link ano">رفض</button>' : ''}</td></tr>`;
+        <td dir="ltr">${esc(codes)}</td><td>${hasKey ? '✅' : 'ما دخل للحين'}</td><td><button class="link give">🎁 أعطه وصول</button> · ${a.status !== 'approved' ? '<button class="link aok">موافقة</button>' : ''}${a.status !== 'rejected' ? ' · <button class="link ano">رفض</button>' : ''}</td></tr>`;
     }).join('') || '<tr><td colspan="8" class="small">ما فيه طلبات للحين</td></tr>');
   }
   $('affs').addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b) return; const uid = b.closest('tr').dataset.uid;
+    if (b.classList.contains('give')) { const a = DATA.affs.find((x) => x.user_id === uid) || {}; openGive(uid, (a.name || '') + ' · ' + (a.email || '')); return; }
     const status = b.classList.contains('aok') ? 'approved' : 'rejected';
     if (status === 'rejected' && !confirm('ترفض هذا المسوّق؟ يوقف وصوله لكل البيانات.')) return;
     try {
@@ -556,6 +557,7 @@
       api('payouts?select=id,ref,amount_cents,currency,paid_at,method,note&order=paid_at.desc&limit=500'),
     ]);
     CLOUD = { earn: earn || [], users: users || [], pays: pays || [] };
+    try { const acc = await api('rpc/admin_access_until', { method: 'POST', body: '{}' }); const m = new Map(acc.map((x) => [x.user_id, x])); CLOUD.users.forEach((u) => Object.assign(u, m.get(u.user_id) || {})); } catch (_) {}
     renderEarn(); renderUsers();
     renderCatalog(await api('rpc/admin_catalog', { method: 'POST', body: '{}' }).catch((e) => ({ error: e.message })));
   }
@@ -602,6 +604,21 @@
     const b = e.target.closest('.delpay'); if (!b || !confirm('تحذف هذي الدفعة من السجل؟')) return;
     try { await api('payouts?id=eq.' + encodeURIComponent(b.closest('tr').dataset.id), { method: 'DELETE' }); audit('payout_delete', { id: b.closest('tr').dataset.id }); await loadCloud(); } catch (err) { alert(err.message); }
   });
+  const planText = (u) => u.plan !== 'paid' ? 'مجاني' : u.bought ? '💎 شاري' : u.plan_until ? '🎁 لامحدود إلى ' + String(u.plan_until).slice(0, 10) : '🎁 لامحدود دائماً';
+  let gvUser = null;
+  function openGive(uid, label) { gvUser = uid; $('gvWho').textContent = label; $('gvMsg').textContent = ''; $('giveDlg').showModal(); }
+  $('gvClose').addEventListener('click', () => $('giveDlg').close());
+  $('giveForm').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-act]'); if (!b) return; const f = $('giveForm'); const act = b.dataset.act;
+    const n = act === 'videos' ? Number(f.videos.value) : act === 'months' ? Number(f.months.value) : 0;
+    if ((act === 'videos' && !(n >= 1 && n <= 100)) || (act === 'months' && !(n >= 1 && n <= 60))) { $('gvMsg').textContent = 'اكتب رقم صحيح'; return; }
+    try { const r = await api('rpc/admin_give_access', { method: 'POST', body: JSON.stringify({ p_user: gvUser, p_action: act, p_n: n }) }); audit('give_access', { user: gvUser, act, n });
+      $('gvMsg').textContent = !r.ok ? (r.reason === 'bought' ? 'هذا شاري الأداة، عنده لامحدود من قبل.' : 'هذا الشخص ما دخل التطبيق ولا مرة. خلّه يسجّل دخول في التطبيق أول بنفس إيميله.')
+        : '✓ تم: ' + (r.plan === 'paid' ? (r.until ? 'لامحدود إلى ' + String(r.until).slice(0, 10) : 'لامحدود دائماً') : 'مجاني، رصيده ' + r.credits + ' فيديو');
+      await loadCloud(); }
+    catch (err) { $('gvMsg').textContent = err.message; }
+  });
+  $('users').addEventListener('click', (e) => { const b = e.target.closest('.give'); if (!b) return; const tr = b.closest('tr'); openGive(tr.dataset.uid, tr.querySelector('td').textContent); });
   function userRows() {
     const q = $('userSearch').value.trim().toLowerCase(); const f = $('userFilter').value;
     return CLOUD.users.filter((u) => (f === 'all' || (f === 'paid' ? u.plan === 'paid' : f === 'free' ? u.plan !== 'paid' : !!u.ref)) && (!q || String(u.email).toLowerCase().includes(q) || String(u.ref || '').includes(q)));
@@ -609,10 +626,10 @@
   function renderUsers() {
     const rows = userRows(); const paid = CLOUD.users.filter((u) => u.plan === 'paid').length;
     $('usersNote').textContent = `${fmt(CLOUD.users.length)} حساب · ${fmt(paid)} مدفوع · ${fmt(CLOUD.users.filter((u) => u.ref).length)} بكود مسوّق · ${fmt(CLOUD.users.reduce((a, u) => a + (u.videos_made || 0), 0))} فيديو`;
-    $('users').innerHTML = '<tr><th>الإيميل</th><th>مؤكد</th><th>الخطة</th><th>رصيد</th><th>فيديوهات</th><th>المسوّق</th><th>التسجيل</th><th>آخر دخول</th></tr>' +
-      rows.slice(0, 1000).map((u) => `<tr><td dir="ltr">${esc(u.email)}</td><td>${u.confirmed ? '✅' : '—'}</td><td>${u.plan === 'paid' ? '💎 مدفوع' : 'مجاني'}</td><td>${u.plan === 'paid' ? '∞' : fmt(u.free_credits)}</td>
+    $('users').innerHTML = '<tr><th>الإيميل</th><th>مؤكد</th><th>الخطة</th><th>رصيد</th><th>فيديوهات</th><th>المسوّق</th><th>التسجيل</th><th>آخر دخول</th><th></th></tr>' +
+      rows.slice(0, 1000).map((u) => `<tr data-uid="${esc(u.user_id)}"><td dir="ltr">${esc(u.email)}</td><td>${u.confirmed ? '✅' : '—'}</td><td>${planText(u)}</td><td>${u.plan === 'paid' ? '∞' : fmt(u.free_credits)}</td>
         <td>${fmt(u.videos_made)} <span class="small">(${fmt(u.jobs)} طلب)</span></td><td>${esc(u.ref ? u.ref + (u.ref_kind ? ' · ' + (KIND[u.ref_kind] || '') : '') : '—')}</td>
-        <td>${esc(new Date(u.created_at).toLocaleDateString('ar'))}</td><td>${u.last_seen_at ? esc(new Date(u.last_seen_at).toLocaleDateString('ar')) : '—'}</td></tr>`).join('');
+        <td>${esc(new Date(u.created_at).toLocaleDateString('ar'))}</td><td>${(u.last_seen || u.last_seen_at) ? esc(new Date(u.last_seen || u.last_seen_at).toLocaleDateString('ar')) : '—'}</td><td><button class="btn sm give" type="button">🎁 أعطه وصول</button></td></tr>`).join('');
   }
   $('userSearch').addEventListener('input', renderUsers); $('userFilter').addEventListener('change', renderUsers);
   $('exportUsers').addEventListener('click', () => {
